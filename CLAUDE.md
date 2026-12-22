@@ -12,13 +12,14 @@ changed for its own sake, a boundary in Solder is wrong, and that is a finding w
 1. **Solder is a dependency, read only.** It is the git submodule `solder/`, fixed at a published release tag, never at
    `main` or at a branch. Nothing under `solder/` is edited, patched, generated into or committed.
 2. **Solder's code is never copied here**, whole or in part, nor patched while building or at run time. The build may
-   only transform files mechanically (delete TypeScript's types, bundle, compress).
+   only transform files mechanically (delete TypeScript's types, name files as they are served, point `node:path` at our
+   own, bundle, compress).
 3. **The developer's working copies of Solder are out of bounds** (`~/Proyectos/solder`, `~/Proyectos/solder-ui`): a
    session here never writes there, and never relies on what is there but not released.
 4. **Solder does not know that Solder Web exists.** No code, test, document or decision of Solder may depend on this
    repository or be asked to.
 5. **One door.** Everything used from Solder is declared in [`solder-boundary.json`](solder-boundary.json): the
-   release and its commit, the modules with the exports used, the files served as they are, and the hash of the files
+   release and its commit, the modules with the exports used, the files and folders served, and the hash of the files
    whose content is a contract. A file of Solder that is not there is not used.
 6. `npm test` checks rules 1 and 5. A failure is never silenced by loosening the test.
 
@@ -79,11 +80,23 @@ Its own change, mixed with nothing else, when the developer asks:
 - **Commit only when asked**, with clear messages and no co-author lines. Creating the GitHub repository, pushing,
   publishing the page and posting issues are outward actions: only when asked.
 
+## How it is made
+
+- `src/shell/`: the page: its windows (`page-window.ts`, `desktop.ts`), an OVI's two (`ovi-windows.ts`), Getting Started,
+  Workspace and the dialogs. `main.ts` puts everything together.
+- `src/host/`: what Electron's main process is to Solder. `editor-host.ts` opens, saves, closes and runs OVIs;
+  `connect-page.ts` answers `window.solder`, the contract of `editor/electron/preload.cjs`; `frame.ts` runs in each
+  frame (`editor.html`) and brings Solder's page in; `unavailable.ts` says what the web does not have.
+- `src/run/`: the run service and its engine. `src/session/`: open OVIs and drafts. `src/workspace/`: files, uploads, ZIP.
+- `scripts/`: the build into `dist/` and the local server that imitates GitHub Pages.
+
 ## Commands
 
 ```bash
 git submodule update --init   # Solder, after cloning
-npm test                      # the boundary with Solder
-npm install && npx playwright install chromium firefox   # once, for the browser tests
-npm run test:browser          # Solder's modules in Chromium and Firefox
+npm install && npx playwright install chromium firefox   # once
+npm start                     # builds and serves the site on this computer
+npm test                      # types, the boundary with Solder and the build
+npm run test:browser          # builds and tries the site in Chromium and Firefox
+gh workflow run site.yml      # publishes main on GitHub Pages, once its tests pass: only when asked
 ```

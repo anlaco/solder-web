@@ -3,15 +3,20 @@
 [Solder](https://github.com/anlaco/solder), a free visual programming language inspired by LabVIEW, in a web page: open
 a URL, draw a program and run it, with nothing to install.
 
-**Status:** just started. There is no page to use yet.
+**Use it: <https://anlaco.github.io/solder-web/>**, in a recent Chrome, Edge or Firefox.
+
+**Status:** 0.1.0-beta. It looks and works like Solder on the desktop: open the examples, make, edit,
+save and run OVIs, with their subOVIs. Your files stay in your browser; upload and download them as you like. Projects,
+global variables, files, instruments and libraries are not in it yet.
 
 This repository holds only what Solder needs to live in a browser. The language, the compiler and the editor are
 Solder's, used from a published release without changing them. Instruments, DAQ hardware and native libraries need
 Solder's desktop version.
 
 ```bash
-git clone --recurse-submodules <this repository>
-npm test
+git clone --recurse-submodules https://github.com/anlaco/solder-web.git
+npm install
+npm start
 ```
 
 > LabVIEW is a trademark of National Instruments. Solder is an independent project, not affiliated with or endorsed by

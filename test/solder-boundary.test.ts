@@ -16,6 +16,8 @@ interface Boundary {
   modules: Record<string, string[]>;
   /** Files served or read as they are. */
   files: string[];
+  /** Folders of which every file is served, each made into what a browser takes (scripts/browser-modules.ts). */
+  folders: string[];
   /** Files whose content is a contract this repository answers, by SHA-256: a change must be read before it is accepted. */
   contracts: Record<string, string>;
 }
@@ -26,6 +28,8 @@ const boundary: Boundary = JSON.parse(readFileSync(path.join(ROOT, "solder-bound
 
 /** Where this repository's own code lives. */
 const CODE_FOLDERS = ["src", "scripts"];
+/** Made by the build beside Solder's sheets, which import them by these names: they are not Solder's files. */
+const SHEETS_OF_THE_BUILD = ["editor/src/themes/chosen.css", "editor/src/panel-styles/chosen.css"];
 /** A path of a Solder file as code would name it. */
 const SOLDER_FILE = /\b(?:core|editor|docs\/schema|native|cli)\/[\w./-]+\.(?:mjs|cjs|ts|json|html|css)\b/g;
 
@@ -59,7 +63,8 @@ test("every module used from Solder still has the exports used", async () => {
 });
 
 test("every file used from Solder is still there", () => {
-  for (const file of boundary.files) assert.ok(existsSync(inSolder(file)), `${file} is gone`);
+  for (const file of [...boundary.files, ...boundary.folders]) assert.ok(existsSync(inSolder(file)), `${file} is gone`);
+  for (const sheet of SHEETS_OF_THE_BUILD) assert.ok(!existsSync(inSolder(sheet)), `${sheet} is Solder's now: the build must not write it`);
 });
 
 test("the contracts this repository answers have not changed unread", () => {
@@ -70,7 +75,7 @@ test("the contracts this repository answers have not changed unread", () => {
 });
 
 test("our code names no file of Solder that is not declared", () => {
-  const declared = new Set([...Object.keys(boundary.modules), ...boundary.files, ...Object.keys(boundary.contracts)]);
+  const declared = new Set([...Object.keys(boundary.modules), ...boundary.files, ...Object.keys(boundary.contracts), ...SHEETS_OF_THE_BUILD]);
   for (const file of ownCodeFiles()) {
     const undeclared = (readFileSync(file, "utf8").match(SOLDER_FILE) ?? []).filter((name) => !declared.has(name));
     assert.deepEqual(undeclared, [], `${path.relative(ROOT, file)} uses files missing from solder-boundary.json`);

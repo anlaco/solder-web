@@ -13,8 +13,44 @@ copy of Solder's code (two Solders that drift apart).
 Accepted by the developer. `@playwright/test` is a development dependency only: nothing of it reaches the page. It
 drives Chromium and Firefox, the two browsers a new release of Solder is tried in. The tests are in `test/browser/`
 and run with `npm run test:browser`, apart from `npm test`, which stays fast and needs nothing installed. They are
-served without the COOP and COEP headers, as on GitHub Pages. The first ones check that the modules declared in
-`solder-boundary.json` load there; opening, editing, saving and running an OVI come with the page.
+served as GitHub Pages would: from a folder, without the COOP and COEP headers, and with its content types.
+
+## 3. The first version, 0.1.0-beta (2026-12-22)
+
+Accepted by the developer: the scope, that OVIs are kept in the browser, and that it must look like the desktop.
+
+- **Scope:** open the examples, make, edit, save and run OVIs, subOVIs included. Projects, making type definitions,
+  polymorphic OVIs, globals, files, VISA and libraries come later and say so when they are asked for.
+- **Versions:** Solder Web has its own; the page shows it with Solder's. It starts on Solder `v0.18.0-beta`.
+- **It looks like the desktop:** Solder's own Getting Started window and the two windows of each OVI, floating in the
+  page where Solder places them, with Solder's titles, questions and theme. The one window of ours is **Workspace**: the
+  files, the examples and what a browser cannot do.
+- **Files:** a workspace in IndexedDB, with absolute paths, so that an OVI finds its subOVIs as on a disk; files and
+  folders are uploaded, and downloaded one by one or in a ZIP. Real folders of the disk (Chrome and Edge only) are for
+  later. Unsaved work is kept as a draft and offered at the next start; only Save writes the file. One tab at a time has
+  the workspace.
+- **Solder's rules are used, not written again:** the pure modules of its `editor/electron/` (the registry of open OVIs,
+  the save questions, the windows' places) are imported. One asks Node for a path's last name, so the build points
+  `node:path` at `src/host/node-path.ts`.
+- **Build:** each file on its own, types deleted. No bundler: Solder starts its workers by their address. A `.ts` is
+  served as `.ts.js`, since GitHub Pages sends `.ts` as video.
+
+Decided while building it, not asked about:
+
+- Closing a subOVI with unsaved changes while a caller is open asks Save, Don't Save or Cancel; the desktop's Defer
+  Decision is not here.
+- Rows of Solder's menus and palettes that the web does not have look available and say why when they are used. To grey
+  them, the inventory Solder serves would have to be changed here, which the isolation forbids.
+
+- Publishing is a button, not a push: the workflow `site.yml` tries every push in both browsers, and publishes `main` on
+  GitHub Pages only when it is run by hand.
+
+**Needs of Solder, not posted yet:** its pages ask for `/inventario.json`, `/blocks.json` and `/properties.json` by
+absolute addresses, which fails when the site hangs from a folder (worked around in `src/host/frame.ts`); a host cannot
+say which functions it lacks; `ovi-registry.mjs` says it is pure and imports `node:path`.
+
+**Unverified:** Safari; GitHub Pages itself (only a server that imitates it); a touch screen; how large a workspace a
+browser takes; debugging (breakpoints, single stepping); the speed against the desktop.
 
 ## The trial behind it (2026-12-22)
 
@@ -37,5 +73,4 @@ How it was put together:
 - TypeScript files need their types deleted before they are served, and the pages fetch `/inventario.json`,
   `/blocks.json` and `/properties.json` from the root.
 
-**Unverified:** Safari; Firefox with the release; GitHub Pages itself; opening, editing, saving and debugging;
-the speed against the desktop.
+What the trial left unverified is now in decision 3.

@@ -1,0 +1,88 @@
+/* The desktop around Solder's windows. The editor's own look is Solder's and is not touched here. */
+
+:root {
+  --ink: #1f2933;
+  --muted: #5d6b78;
+  --line: #d5dbe1;
+  --ground: #f4f6f8;
+  --surface: #fff;
+  --accent: #9a5b00;
+  --bar-height: 36px;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; height: 100vh; overflow: hidden; background: var(--ground); color: var(--ink); font: 14px/1.5 system-ui, sans-serif; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 26px; line-height: 1.2; }
+h2 { font-size: 16px; }
+
+button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--muted); }
+button:disabled { color: var(--muted); cursor: default; opacity: 0.6; }
+button.primary { border-color: var(--ink); background: var(--ink); color: #fff; }
+button.link { padding: 2px 0; border: 0; background: none; text-align: left; overflow-wrap: anywhere; }
+button.link:hover { text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+#desktop { position: absolute; inset: 0 0 var(--bar-height); overflow: hidden; background: var(--ground); }
+#bar { position: absolute; inset: auto 0 0; display: flex; align-items: center; gap: 4px; height: var(--bar-height); padding: 0 8px; border-top: 1px solid var(--line); background: var(--surface); }
+#bar button { padding: 3px 10px; white-space: nowrap; }
+.window-list { display: flex; flex: 1; gap: 4px; min-width: 0; margin-left: 8px; }
+#bar .window-list button { flex: 0 1 280px; min-width: 40px; border-color: transparent; background: var(--ground); overflow: hidden; text-overflow: ellipsis; text-align: left; }
+#bar .window-list [data-shown="false"] { color: var(--muted); }
+#bar .window-list [aria-pressed="true"] { border-color: var(--accent); }
+#notice { position: absolute; inset: 0; z-index: 1; padding: 20vh 20px 0; background: var(--ground); text-align: center; }
+
+/* A window out of sight keeps its size: Solder's pages measure themselves. */
+.window { position: absolute; display: flex; flex-direction: column; border: 1px solid var(--muted); border-radius: 8px 8px 0 0; background: var(--surface); box-shadow: 0 3px 10px rgb(31 41 51 / 0.14); visibility: hidden; }
+.window.shown { visibility: visible; }
+.window.active { border-color: var(--ink); box-shadow: 0 10px 32px rgb(31 41 51 / 0.28); }
+.window.maximized { inset: 0 !important; width: auto !important; height: auto !important; border-radius: 0; }
+.title-bar { display: flex; flex: none; align-items: center; height: 29px; padding-left: 12px; color: var(--muted); font-size: 13px; user-select: none; touch-action: none; }
+.active .title-bar { color: var(--ink); }
+.window-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.title-bar button { width: 40px; height: 100%; padding: 0; border: 0; border-radius: 0; background: none; font-size: 15px; }
+.title-bar button:hover { background: var(--ground); }
+.title-bar button:last-of-type { border-radius: 0 8px 0 0; }
+.title-bar button:last-of-type:hover { background: #c42b1c; color: #fff; }
+.window > iframe { flex: 1; width: 100%; min-height: 0; border: 0; }
+.resize { position: absolute; touch-action: none; }
+.maximized .resize { display: none; }
+.resize[data-edge="n"], .resize[data-edge="s"] { left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+.resize[data-edge="e"], .resize[data-edge="w"] { top: 8px; bottom: 8px; width: 6px; cursor: ew-resize; }
+.resize[data-edge="ne"], .resize[data-edge="sw"] { width: 10px; height: 10px; cursor: nesw-resize; }
+.resize[data-edge="nw"], .resize[data-edge="se"] { width: 10px; height: 10px; cursor: nwse-resize; }
+.resize[data-edge^="n"] { top: -4px; }
+.resize[data-edge^="s"] { bottom: -4px; }
+.resize[data-edge$="e"] { right: -4px; }
+.resize[data-edge$="w"] { left: -4px; }
+
+.workspace { flex: 1; min-height: 0; padding: 16px 20px; border-top: 1px solid var(--line); overflow: auto; }
+.workspace > * + * { margin-top: 22px; }
+.workspace p { margin-top: 4px; }
+.workspace footer { padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.workspace a { color: inherit; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.workspace table { width: 100%; margin-top: 10px; border-collapse: collapse; }
+.workspace td { padding: 5px 8px 5px 0; border-top: 1px solid var(--line); }
+.workspace td:nth-child(2) { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.workspace td:last-child { padding-right: 0; text-align: right; white-space: nowrap; }
+.workspace td button + button { margin-left: 6px; }
+.recovery { padding: 12px 14px; border: 1px solid var(--accent); border-radius: 6px; }
+.recovery ul { margin: 0; padding: 0; list-style: none; }
+.recovery li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.recovery li span { margin-right: auto; }
+
+dialog { max-width: min(560px, 92vw); padding: 20px; border: 1px solid var(--muted); border-radius: 8px; color: inherit; }
+dialog::backdrop { background: rgb(31 41 51 / 0.35); }
+dialog p, dialog label { display: block; margin-top: 10px; }
+dialog .detail { color: var(--muted); white-space: pre-wrap; max-height: 40vh; overflow: auto; }
+dialog .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+dialog.path { width: 560px; }
+dialog.path input { display: block; width: 100%; margin-top: 4px; padding: 6px 8px; border: 1px solid var(--muted); border-radius: 5px; font: inherit; }
+.paths { height: 220px; margin: 12px 0 0; padding: 4px; border: 1px solid var(--line); overflow: auto; list-style: none; }
+.paths button { width: 100%; padding: 3px 8px; border: 0; text-align: left; }
+dialog.page { padding: 0; overflow: hidden; }
+dialog.page iframe { display: block; width: 340px; height: 200px; border: 0; }

@@ -3,26 +3,17 @@
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
-import { startPlainServer } from "./plain-server.ts";
+import { servedName } from "../../scripts/browser-modules.ts";
+import { expect, test } from "./site.ts";
 
 const BOUNDARY_FILE = path.resolve(import.meta.dirname, "../../solder-boundary.json");
 const modules: Record<string, string[]> = JSON.parse(readFileSync(BOUNDARY_FILE, "utf8")).modules;
 
-let server: Awaited<ReturnType<typeof startPlainServer>>;
-test.beforeAll(async () => {
-  server = await startPlainServer();
-});
-test.afterAll(() => server.close());
-test.beforeEach(({ page }) => page.goto(server.url));
-
-test("the page is not isolated", async ({ page }) => {
+test("the declared modules load, with the exports used, in a page that is not isolated", async ({ page, address }) => {
+  await page.goto(`${address}catalog.json`);
   expect(await page.evaluate(() => crossOriginIsolated)).toBe(false);
+  for (const [file, names] of Object.entries(modules)) {
+    const exported = await page.evaluate(async (url) => Object.keys(await import(url)), `${address}solder/${servedName(file)}`);
+    expect(exported, file).toEqual(expect.arrayContaining(names));
+  }
 });
-
-for (const [file, names] of Object.entries(modules)) {
-  test(`${file} loads in the browser with the exports used`, async ({ page }) => {
-    const exported = await page.evaluate(async (url) => Object.keys(await import(url)), `/${file}`);
-    expect(exported).toEqual(expect.arrayContaining(names));
-  });
-}

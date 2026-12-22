@@ -1,15 +1,22 @@
 {
   "name": "solder-web",
-  "version": "0.0.0",
+  "version": "0.1.0-beta",
   "private": true,
   "type": "module",
   "description": "Solder, a free visual programming language, in a web page.",
   "license": "AGPL-3.0-only",
   "scripts": {
-    "test": "node --test \"test/*.test.ts\"",
-    "test:browser": "playwright test"
+    "test": "tsc && node --test \"test/*.test.ts\"",
+    "test:browser": "playwright test",
+    "build": "node scripts/build.ts",
+    "start": "node scripts/serve.ts",
+    "typecheck": "tsc",
+    "pretest:browser": "node scripts/build.ts"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.1"
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "es-module-lexer": "^3.0.6",
+    "typescript": "^7.1.2"
   }
 }
