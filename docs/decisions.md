@@ -49,7 +49,9 @@ Decided while building it, not asked about:
 absolute addresses, which fails when the site hangs from a folder (worked around in `src/host/frame.ts`); a host cannot
 say which functions it lacks; `ovi-registry.mjs` says it is pure and imports `node:path`.
 
-**Unverified:** Safari; GitHub Pages itself (only a server that imitates it); a touch screen; how large a workspace a
+**Published** on 2026-12-22 at <https://anlaco.com/solder-web/>, tried there in Chromium and Firefox: an example opened, run and saved.
+
+**Unverified:** Safari; a touch screen; how large a workspace a
 browser takes; debugging (breakpoints, single stepping); the speed against the desktop.
 
 ## The trial behind it (2026-12-22)
