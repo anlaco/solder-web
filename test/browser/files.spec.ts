@@ -55,10 +55,11 @@ test("closing with unsaved changes asks: Cancel keeps it, Don't Save drops it, S
   await close();
   await site.answer("Save");
   await site.saveAs("/Kept.ovi");
-  await expect(site.window("Kept.ovi")).toHaveCount(0);
+  // Closed only once it is saved; and with no OVI open, Getting Started comes back.
+  await expect(site.title("Solder")).toBeVisible();
+  await expect(site.window(NEW)).toHaveCount(0);
   expect(await site.storedText("/Kept.ovi")).not.toBeNull();
 
-  // With no OVI open, Getting Started comes back.
   await site.newOVI("Untitled 2");
   await site.dropNumericControl("Untitled 2", PLACE);
   await site.window("Untitled 2 Front Panel").locator('[data-window-button="close"]').click();
