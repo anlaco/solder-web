@@ -8,6 +8,14 @@ and shows on the way how well built Solder is. Solder is a read-only submodule f
 it. Rejected: the web version inside Solder's repository (it would make every change of Solder think of the web), and a
 copy of Solder's code (two Solders that drift apart).
 
+## 2. Playwright for the browser tests (2026-12-22)
+
+Accepted by the developer. `@playwright/test` is a development dependency only: nothing of it reaches the page. It
+drives Chromium and Firefox, the two browsers a new release of Solder is tried in. The tests are in `test/browser/`
+and run with `npm run test:browser`, apart from `npm test`, which stays fast and needs nothing installed. They are
+served without the COOP and COEP headers, as on GitHub Pages. The first ones check that the modules declared in
+`solder-boundary.json` load there; opening, editing, saving and running an OVI come with the page.
+
 ## The trial behind it (2026-12-22)
 
 A throwaway page of about 40 lines, not kept, ran Solder's own editor in a plain browser, with a stand-in for

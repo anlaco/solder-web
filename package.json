@@ -6,6 +6,10 @@
   "description": "Solder, a free visual programming language, in a web page.",
   "license": "AGPL-3.0-only",
   "scripts": {
-    "test": "node --test \"test/*.test.ts\""
+    "test": "node --test \"test/*.test.ts\"",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
   }
 }

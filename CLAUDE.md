@@ -84,4 +84,6 @@ Its own change, mixed with nothing else, when the developer asks:
 ```bash
 git submodule update --init   # Solder, after cloning
 npm test                      # the boundary with Solder
+npm install && npx playwright install chromium firefox   # once, for the browser tests
+npm run test:browser          # Solder's modules in Chromium and Firefox
 ```
