@@ -1,0 +1,11 @@
+{
+  "name": "solder-web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Solder, a free visual programming language, in a web page.",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\""
+  }
+}

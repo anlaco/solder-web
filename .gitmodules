@@ -1,0 +1,3 @@
+[submodule "solder"]
+	path = solder
+	url = https://github.com/anlaco/solder.git

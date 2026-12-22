@@ -1,0 +1,21 @@
+{
+  "version": "v0.17.1-beta",
+  "commit": "46547e5b60b0546e18afd4bfd2ddaa32bf2a7273",
+  "modules": {
+    "core/runtime/engine-interface.mjs": ["registerEngine"],
+    "core/runtime/run-service.mjs": ["createRunService"],
+    "core/runtime/run-service-port.mjs": ["serveHolderOnPort"],
+    "editor/src/common/ovi-paths.mjs": ["readHierarchyTexts"],
+    "editor/src/window/browser-pool.mjs": ["createBrowserPool"]
+  },
+  "files": [
+    "editor/index.html",
+    "docs/schema/blocks.json",
+    "docs/schema/inventario-labview.json",
+    "docs/schema/properties.json"
+  ],
+  "contracts": {
+    "editor/electron/preload.cjs": "693afa92a055342c9567e3d7ff9ed3f4c651e62c8964b27eab05d75cc1eea42f",
+    "editor/src/window/run-worker.mjs": "cb0842b8d75a846186c012df7bff3081e32cb743fe22c7a5bf29787b3c0b1060"
+  }
+}
