@@ -93,6 +93,22 @@ export async function askPath({ title, action, proposal = "", paths, allowNew }:
   return answer;
 }
 
+/** Asks for some of `paths`, several at once; none for Cancel. */
+export async function askPaths({ title, action, paths }: Pick<PathQuestion, "title" | "action" | "paths">): Promise<string[]> {
+  let answer: string[] = [];
+  const boxes = paths.map((path) => element("input", { type: "checkbox", value: path }));
+  const chosen = () => boxes.filter((box) => box.checked).map((box) => box.value);
+  const accept = element("button", { type: "submit", className: "primary", disabled: true }, action);
+  const dialog = element("dialog", { className: "path" });
+  dialog.append(element("form", { method: "dialog", onchange: () => (accept.disabled = !chosen().length), onsubmit: () => (answer = chosen()) },
+    element("h2", {}, title),
+    paths.length ? element("ul", { className: "paths" }, ...boxes.map((box) => element("li", {}, element("label", {}, box, box.value)))) : element("p", { className: "detail" }, "The workspace has no files yet."),
+    element("div", { className: "buttons" }, accept, element("button", { type: "button", onclick: () => dialog.close() }, "Cancel")),
+  ));
+  await showUntilClosed(dialog);
+  return answer;
+}
+
 /** A dialog that shows a page of Solder; it is closed from outside, and `onDismissed` hears its Esc. */
 export function showPageDialog(url: string, onDismissed: () => void): { resize(width: number, height: number): void; close(): void } {
   const frame = element("iframe", { src: url, title: "Solder" });

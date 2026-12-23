@@ -5,12 +5,11 @@
     "lib": ["esnext", "dom", "dom.iterable"],
     "types": ["node"],
     "strict": true,
-    "noImplicitAny": false,
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["src", "scripts", "test", "playwright.config.ts"]
+  "include": ["types", "src", "scripts", "test", "playwright.config.ts"]
 }

@@ -34,7 +34,7 @@ body {
   grid: "top top" auto "toolbar toolbar" auto "side tabs" auto "side panes" minmax(0, 1fr) "touch touch" auto / 0 minmax(0, 1fr);
 }
 body.files-shown { grid-template-columns: calc(var(--files-width) + 5px) minmax(0, 1fr); }
-body.home #toolbar { display: none; }
+body:not(.with-toolbar) #toolbar { display: none; }
 #top { display: flex; grid-area: top; align-items: center; gap: 2px; min-width: 0; height: 34px; padding: 0 6px; border-bottom: 1px solid var(--line); background: var(--surface); }
 #top button { flex: none; height: 26px; padding: 0 9px; border-color: transparent; background: none; }
 #top button:hover:not(:disabled), #top [aria-expanded="true"] { background: var(--line); }
@@ -100,8 +100,15 @@ body:not(.files-shown) #files-splitter, #panes:not(.split) #panes-splitter, .hom
 .menu-popup .opens[aria-expanded="true"]::after { transform: rotate(90deg); }
 .menu-popup kbd { color: var(--muted); font: 12px system-ui, sans-serif; }
 
-#files { display: none; grid-area: side; margin-right: 5px; padding: 12px; background: var(--surface); overflow: auto; }
-.files-shown #files { display: block; }
+/* Out of sight it keeps its pages, which measure themselves. */
+#side { display: flex; grid-area: side; flex-direction: column; min-width: 0; min-height: 0; margin-right: 5px; overflow: hidden; visibility: hidden; }
+.files-shown #side { visibility: visible; }
+body:not(.files-shown) #explorers .pane { visibility: hidden; }
+#side-tabs { display: flex; flex: none; height: 33px; border-bottom: 1px solid var(--line); background: var(--surface); overflow: auto hidden; scrollbar-width: none; }
+#explorers { position: relative; flex: 1; min-height: 0; }
+#files { flex: 1; min-height: 0; padding: 12px; background: var(--surface); overflow: auto; }
+#side:has(#explorers:not([hidden])) #files { display: none; }
+.touch #explorers iframe { --zoom: 1.6; }
 #files > * + * { margin-top: 14px; }
 #files p { margin-top: 6px; color: var(--muted); font-size: 13px; }
 #files summary { font-weight: 600; cursor: pointer; }
@@ -129,7 +136,7 @@ body:not(.files-shown) #files-splitter, #panes:not(.split) #panes-splitter, .hom
 .touch .menu-popup .row { min-height: 40px; }
 .touch .actions button, .touch dialog button, .touch #files summary { min-height: 40px; }
 .touch #files summary { align-content: center; }
-.touch #tabs { height: 40px; }
+.touch #tabs, .touch #side-tabs { height: 40px; }
 .touch .tab-close { padding: 0 12px; }
 
 /* A tablet has that switch beside the tabs already. */
@@ -143,9 +150,10 @@ body.narrow { grid: "top tabs" 44px "panes panes" minmax(0, 1fr) "touch touch" a
 .narrow #whole-menu { display: grid; place-items: center; }
 .narrow #menus { margin: 0; }
 .narrow #top #show-start, .narrow [data-menu], .narrow #toolbar, .narrow .kind-switch, .narrow #start, .narrow #files-splitter, .narrow #panes-splitter { display: none; }
-.narrow.home #menus { display: none; }
+.narrow.home:not(.with-toolbar) #menus { display: none; }
 .narrow.home #tabs { display: flex; }
-.narrow #files { z-index: 2; grid-area: panes; margin: 0; padding: 16px; }
+.narrow #side { z-index: 2; grid-area: panes; margin: 0; }
+.narrow #files { padding: 16px; }
 .narrow .split .pane[data-kind="front-panel"] { inset: 0 0 50%; width: auto; border-bottom: 3px solid var(--line); }
 .narrow .split .pane[data-kind="block-diagram"] { inset: 50% 0 0; }
 
@@ -160,8 +168,10 @@ dialog p, dialog label { display: block; margin-top: 10px; }
 dialog .detail { color: var(--muted); white-space: pre-wrap; max-height: 40vh; overflow: auto; }
 dialog .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 dialog.path { width: 560px; }
-dialog.path input { display: block; width: 100%; margin-top: 4px; padding: 6px 8px; border: 1px solid var(--muted); border-radius: 5px; font: inherit; }
+dialog.path input[type="text"] { display: block; width: 100%; margin-top: 4px; padding: 6px 8px; border: 1px solid var(--muted); border-radius: 5px; font: inherit; }
 .paths { height: 220px; margin: 12px 0 0; padding: 4px; border: 1px solid var(--line); overflow: auto; list-style: none; }
 .paths button { width: 100%; padding: 3px 8px; border: 0; text-align: left; }
-dialog.page { padding: 0; overflow: hidden; }
+.paths label { display: flex; gap: 8px; align-items: baseline; margin: 0; padding: 3px 8px; overflow-wrap: anywhere; }
+.touch .paths label { padding-block: 10px; }
+dialog.page { max-width: 98vw; padding: 0; overflow: hidden; }
 dialog.page iframe { display: block; width: 340px; height: 200px; border: 0; }

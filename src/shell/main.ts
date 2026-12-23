@@ -3,6 +3,7 @@
 import { isDirty } from "../../solder/editor/electron/ovi-registry.mjs";
 import { createSolderWebHost, type SolderWebHost } from "../host/connect-page.ts";
 import { createEditorHost } from "../host/editor-host.ts";
+import { createProjectHost, type ProjectHost } from "../host/project-host.ts";
 import { createPageEvents } from "../host/page-events.ts";
 import { createBrowserRunService } from "../run/browser-engine.ts";
 import { createDrafts } from "../session/drafts.ts";
@@ -16,6 +17,7 @@ import { createFilesPanel } from "./files-panel.ts";
 import { createGettingStarted } from "./getting-started.ts";
 import { createLayout } from "./layout.ts";
 import { createMenuBar } from "./menu-bar.ts";
+import { createSide } from "./side.ts";
 import { createTabBar } from "./tab-bar.ts";
 import { createToolbar } from "./toolbar.ts";
 import { createTouchBar } from "./touch-bar.ts";
@@ -51,34 +53,47 @@ async function start(): Promise<void> {
   const workspace = createWorkspace(database, catalog.library);
   const drafts = createDrafts(database, (error) => console.error("A draft could not be stored:", error));
   const events = createPageEvents();
-  const dock = createDock(part("panes"));
+  const dock = createDock(part("panes"), () => layout.isSideShown());
   const layout = createLayout({ dock, splitters: { explorer: part("files-splitter"), panes: part("panes-splitter") } });
   createTabBar(part("tabs"), dock);
   createTouchBar(part("touch-bar"), dock);
   const toolbar = createToolbar(part("toolbar"), dock);
   const gettingStarted = createGettingStarted(part("start"), dock, catalog.solder.version);
-  const host = createEditorHost({ workspace, drafts, runs: createBrowserRunService(), events, dock, gettingStarted, onFilesChanged: () => void files.refresh() });
+  const side = createSide({ dock, tabs: part("side-tabs"), explorers: part("explorers"), showSide: layout.showSide });
+  const host = createEditorHost({
+    workspace, drafts, runs: createBrowserRunService(), events, dock, gettingStarted,
+    onFilesChanged: () => void files.refresh(),
+    projects: { openPath: (path) => projects.openPath(path), oviSettled: (...settled) => projects.oviSettled(...settled) },
+  });
+  const projects: ProjectHost = createProjectHost({ workspace, drafts, host, side, isNarrow: layout.isNarrow });
+  const hasUnsavedWork = () => host.list().some(isDirty) || projects.hasUnsavedWork();
   createMenuBar(part("menus"), { dock, explain: host.explain });
   const left = await drafts.list();
-  const app = createAppInstall({ notice: part("update"), hasOpenOVIs: () => host.list().length > 0, hasUnsavedWork: () => host.list().some(isDirty), onChanged: () => void files.refresh() });
-  const files = createFilesPanel(part("files"), { catalog, workspace, drafts, host, left, app });
+  const app = createAppInstall({
+    notice: part("update"),
+    hasOpenWork: () => host.list().length > 0 || projects.hasOpen(),
+    hasUnsavedWork,
+    onChanged: () => void files.refresh(),
+  });
+  const files = createFilesPanel(part("files"), { catalog, workspace, drafts, host, projects, left, app });
+  workspace.onChanged(() => void files.refresh());
   // The frames look for it as soon as they load, and the first two are in the page already.
-  hostReady.resolve(createSolderWebHost(host, events, toolbar, layout.isNarrow));
+  hostReady.resolve(createSolderWebHost({ host, projects, events, toolbar, isNarrow: layout.isNarrow }));
   part("show-start").onclick = gettingStarted.show;
-  part("show-files").onclick = layout.toggleFiles;
+  part("show-files").onclick = layout.toggleSide;
   dock.onChanged(() => {
     const title = dock.activePage()?.frame.title;
     document.title = title ? `${title} - Solder Web` : "Solder Web";
   });
   addEventListener("beforeunload", (event) => {
-    drafts.flush(host.list());
-    if (host.list().some(isDirty)) event.preventDefault();
+    drafts.flush();
+    if (hasUnsavedWork()) event.preventDefault();
   });
-  addEventListener("pagehide", () => drafts.flush(host.list()));
+  addEventListener("pagehide", () => drafts.flush());
   await files.refresh();
   notice.hidden = true;
   dock.redraw();
-  if (left.length) layout.showFiles();
+  if (left.length) layout.showSide();
   app.start();
 }
 

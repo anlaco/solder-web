@@ -16,7 +16,7 @@ const PANEL_STYLE = "solder";
  * The screen a new OVI's windows are placed for in its file. Here they are tabs and have no place, but the desktop opens
  * the same file with windows, and this browser's size (a phone's, say) means nothing there.
  */
-const DESKTOP_SCREEN = { x: 0, y: 0, width: 1600, height: 900 };
+export const DESKTOP_SCREEN = { x: 0, y: 0, width: 1600, height: 900 };
 
 /** The address of a page of Solder in a frame of its own (editor.html), with its `query`. */
 export const solderPageUrl = (page: string, query: Record<string, string> = {}) => `${siteUrl("editor.html")}?${new URLSearchParams({ page, ...query })}`;

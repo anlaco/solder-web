@@ -29,6 +29,8 @@ export function createLayout({ dock, splitters }: LayoutParts) {
   let { files, sizes } = storedLayout();
   const drag = createSplitterDrag();
   const store = () => localStorage.setItem(STORAGE_KEY, JSON.stringify({ files, sizes }));
+  /** Whether the left of the page is in view; on a phone it takes the OVIs' place. */
+  const isSideShown = () => (narrow.matches ? dock.isHome() : files);
   const arrangement = () => ({ width: innerWidth, hasExplorer: files, split: dock.isSplit() });
 
   function place(): void {
@@ -36,7 +38,8 @@ export function createLayout({ dock, splitters }: LayoutParts) {
     classList.toggle("narrow", narrow.matches);
     classList.toggle("touch", touch.matches || narrow.matches);
     classList.toggle("home", dock.isHome());
-    classList.toggle("files-shown", narrow.matches ? dock.isHome() : files);
+    classList.toggle("files-shown", isSideShown());
+    classList.toggle("with-toolbar", dock.activePage() !== null);
     const columns = horizontalLayout(innerWidth, arrangement(), sizes);
     style.setProperty("--files-width", `${columns.explorerWidth}px`);
     style.setProperty("--first-pane-width", `${columns.firstPaneWidth}px`);
@@ -76,18 +79,19 @@ export function createLayout({ dock, splitters }: LayoutParts) {
 
   return {
     isNarrow: () => narrow.matches,
-    showFiles() {
+    isSideShown,
+    showSide() {
       if (narrow.matches) return dock.setHome(true);
       files = true;
       store();
-      place();
+      dock.redraw();
     },
     /** The Files button: on a phone the files take the OVIs' place, and give it back. */
-    toggleFiles() {
+    toggleSide() {
       if (narrow.matches) return dock.setHome(!dock.isHome());
       files = !files;
       store();
-      place();
+      dock.redraw();
     },
   };
 }

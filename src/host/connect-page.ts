@@ -2,7 +2,6 @@
 // whose comments say what every function is for. The operations are the editor host's; here each page gets its own.
 
 import { readHierarchyTexts } from "../../solder/editor/src/common/ovi-paths.mjs";
-import { windowListRows } from "../../solder/editor/electron/project-window-list.mjs";
 import { showMessage } from "../shell/dialogs.ts";
 import type { CanvasView, PageCommand, PageModel } from "../shell/dock.ts";
 import type { WindowKind } from "../shell/ovi-pages.ts";
@@ -12,6 +11,8 @@ import type { EditorHost } from "./editor-host.ts";
 import type { Zoom } from "./canvas-view.ts";
 import type { PageEvents } from "./page-events.ts";
 import type { ErrorDialogBridge, ErrorQuestion } from "./run-error-dialogs.ts";
+import { createProjectBridge, explorerBridge, projectCommands } from "./project-bridges.ts";
+import type { ProjectHost } from "./project-host.ts";
 import { noAnswer } from "./unavailable.ts";
 
 type Callback = (...values: never[]) => void;
@@ -22,19 +23,35 @@ export interface ConnectedPage {
   runPort?: () => MessagePort;
   /** The canvas of an OVI's window: how it is drawn, and what the shell may ask of it. */
   canvas?: { zoom: Zoom; attach(view: CanvasView): void };
+  /** A page that is a list, for fingers: the Project Explorer. */
+  isTree?: boolean;
+}
+
+interface HostParts {
+  host: EditorHost;
+  projects: ProjectHost;
+  events: PageEvents;
+  toolbar: ToolbarBridge;
+  isNarrow(): boolean;
 }
 
 export interface SolderWebHost {
   connectPage(query: URLSearchParams, page: Window): ConnectedPage;
 }
 
-export function createSolderWebHost(host: EditorHost, events: PageEvents, toolbar: ToolbarBridge, isNarrow: () => boolean): SolderWebHost {
+export function createSolderWebHost({ host, projects, events, toolbar, isNarrow }: HostParts): SolderWebHost {
   return {
     connectPage(query, page) {
       const dialog = query.get("dialog");
       if (dialog) return { bridge: { runErrorDialog: host.errorDialogs.bridgeOf(dialog) satisfies ErrorDialogBridge | undefined } };
       if (query.get("page") === "dock-toolbar.html") return { bridge: { layout: toolbar } };
-      if (!query.has("vi")) return { bridge: gettingStartedBridge(host) };
+      if (query.get("page") === "create-project.html") return { bridge: createProjectBridge(host, projects) };
+      const project = query.get("project");
+      if (project) {
+        page.addEventListener("focus", () => projects.activated(project));
+        return { bridge: { ...unavailableFunctions(host), ...explorerBridge(host, projects, project) }, isTree: true };
+      }
+      if (!query.has("vi")) return { bridge: gettingStartedBridge(host, projects) };
       const [id, kind] = [query.get("vi")!, query.get("ventana") as WindowKind];
       page.addEventListener("focus", () => host.windowActivated(id, kind));
       const zoom = { get: () => host.dock.zoomOf(id, kind), set: (wanted: number) => host.dock.setZoom(id, kind, wanted) };
@@ -45,31 +62,36 @@ export function createSolderWebHost(host: EditorHost, events: PageEvents, toolba
         host.dock.updatePage(id, kind, { canvas: view });
         if (isNarrow()) void view?.fit();
       };
-      return { bridge: { ...oviPageBridge(host, events, id, kind), pagePainted }, runPort: () => host.runPort(id), canvas };
+      return { bridge: { ...oviPageBridge(host, projects, events, id, kind), pagePainted }, runPort: () => host.runPort(id), canvas };
     },
   };
 }
 
 /** The bridge of the Getting Started window. */
-function gettingStartedBridge(host: EditorHost) {
+function gettingStartedBridge(host: EditorHost, projects: ProjectHost) {
   const { gettingStarted } = host;
   return {
     ...unavailableFunctions(host),
+    project: projectCommands(projects),
     inicio: { iniciar: async () => gettingStarted.state(), abrirReciente: (path: string) => host.openPath(path), alCambiar: gettingStarted.listen },
     nuevoOVI: () => host.openNew(),
     abrir: () => host.askAndOpen(),
-    salir: () => void host.closeAll(),
+    salir: () => void projects.exit(),
   };
 }
 
 /** The bridge of a window of the OVI `id`. */
-function oviPageBridge(host: EditorHost, events: PageEvents, id: string, kind: WindowKind) {
+function oviPageBridge(host: EditorHost, projects: ProjectHost, events: PageEvents, id: string, kind: WindowKind) {
   const on = (event: Parameters<PageEvents["on"]>[1]) => (callback: Callback) => events.on(id, event, callback);
   const confirmed = async ({ message, detail }: { message: string; detail?: string }) => (await showMessage({ message, detail, buttons: ["OK", "Cancel"] })).response === 0;
   return {
     ...fileFunctions(host, id),
     ...windowFunctions(host, id, kind),
     ...unavailableFunctions(host),
+    project: projectCommands(projects),
+    projectCommand: (command: string) => projects.runForOVI(id, command),
+    onInProject: on("in-project"),
+    salir: () => void projects.exit(),
     confirm: confirmed,
     confirmRun: confirmed,
     errorDialogRun: (question: ErrorQuestion) => host.askAboutError(id, question),
@@ -118,7 +140,6 @@ function windowFunctions(host: EditorHost, id: string, kind: WindowKind) {
     cerrar: () => void host.close(id, { force: true }),
     cerrarVentana: () => void (kind === "block-diagram" ? host.hideDiagram(id) : host.close(id)),
     cerrarTodos: () => void host.closeAll(),
-    salir: () => void host.closeAll(),
     alternarVentana: () => host.toggleWindow(id, kind),
     teselar: () => host.dock.toggleSplit(),
     inicio: { mostrar: () => host.gettingStarted.show() },
@@ -141,13 +162,6 @@ function unavailableFunctions(host: EditorHost) {
   return {
     nuevo: () => explain("newDialog"),
     options: { open: () => explain("options") },
-    project: {
-      create: () => explain("projects"),
-      open: () => explain("projects"),
-      windowList: async () => windowListRows({ oviWindows: host.windowList(), explorers: [] }),
-      activateWindow: (key: string) => host.activateWindow(key),
-    },
-    projectCommand: () => explain("projects"),
     makeTypeDefinition: explainAndStop("typeDefinitions"),
     newGlobalForNode: explainAndStop("globals"),
     customizeControl: () => explain("typeDefinitions"),

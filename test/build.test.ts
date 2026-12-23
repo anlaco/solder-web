@@ -9,6 +9,8 @@ import { test } from "node:test";
 import { browserModule, browserPage } from "../scripts/browser-modules.ts";
 import { keysBetween } from "../src/host/touch-keyboard.ts";
 import { noTabs, showTab, withoutTab } from "../src/shell/tabs.ts";
+import { dirname, join, parse } from "../src/host/node-path.ts";
+import { filesIn, foldersOf, listFolder } from "../src/workspace/folders.ts";
 import { crc32, zipOf } from "../src/workspace/zip.ts";
 
 test("a module loses its types and names the TypeScript it imports as it is served", async () => {
@@ -58,4 +60,25 @@ test("what a phone's keyboard does to a text becomes the keys that do it", () =>
   // A suggestion replaces the word being written.
   assert.deepEqual(keysBetween("my tenp", "my temp "), ["Backspace", "Backspace", "m", "p", " "]);
   assert.deepEqual(keysBetween("a", "a\n"), ["Enter"]);
+});
+
+test("the browser's stand-in for Node's path answers as Node does", () => {
+  for (const file of ["/a/b.ovi", "/b.ovi", "/a/.hidden", "/a.b/c", "/a/b.c.ovi"]) {
+    assert.equal(dirname(file), path.posix.dirname(file));
+    const { root: _root, ...parts } = path.posix.parse(file);
+    assert.deepEqual(parse(file), parts);
+  }
+  assert.equal(join("/", "Untitled Project 1"), "/Untitled Project 1");
+  assert.equal(join("/a/", "b"), path.posix.join("/a/", "b"));
+});
+
+test("the workspace's folders are those its files are in, listed as Solder lists a disk's", () => {
+  const paths = ["/P/b.ovi", "/P/Sub/Deep/c.ovi", "/P/.git/x.ovi", "/P/A.ovi", "/Other.ovi", "/PQ/d.ovi"];
+  assert.deepEqual(foldersOf(["/P/Sub/Deep/c.ovi", "/Other.ovi"]), ["/P", "/P/Sub", "/P/Sub/Deep"]);
+  assert.deepEqual(filesIn(paths, "/P"), ["b.ovi", "A.ovi"]);
+  assert.deepEqual(listFolder(paths, "/P", (file) => file.slice(1)), [
+    { name: "Sub", path: "P/Sub", folder: true, entries: [{ name: "Deep", path: "P/Sub/Deep", folder: true, entries: [{ name: "c.ovi", path: "P/Sub/Deep/c.ovi" }] }] },
+    { name: "A.ovi", path: "P/A.ovi" },
+    { name: "b.ovi", path: "P/b.ovi" },
+  ]);
 });

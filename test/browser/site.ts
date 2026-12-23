@@ -30,6 +30,20 @@ export class Site {
   closeTab = (name: string) => this.tab(name).locator(".tab-close").click();
   gettingStarted = () => this.page.frameLocator("#start iframe");
   dialog = () => this.page.locator("dialog[open]");
+  /** The Project Explorer in view. */
+  explorer = () => this.page.frameLocator("#explorers .pane.shown iframe");
+  explorerTitle = (text: string) => this.page.locator(`#explorers .pane[aria-label="${text}"]`);
+  projectRow = (label: string) => this.explorer().locator(".pe-row", { has: this.page.getByText(label, { exact: true }) });
+  /** A row of the right-click menu of a row of the project's tree, by the ends of the ids it goes through. */
+  async projectMenu(label: string, ...rows: string[]): Promise<void> {
+    await this.projectRow(label).click({ button: "right" });
+    // With the mouse itself, as for the palette. A submenu opens when the mouse is over its row, and covers it.
+    for (const [index, row] of rows.entries()) {
+      const box = (await this.explorer().locator(`.item-menu[data-id$=".${row}"]`).boundingBox())!;
+      const middle = [box.x + box.width / 2, box.y + box.height / 2] as const;
+      await (index < rows.length - 1 ? this.page.mouse.move(...middle) : this.page.mouse.click(...middle));
+    }
+  }
   answer = (button: string) => this.dialog().getByRole("button", { name: button, exact: true }).click();
 
   async start(): Promise<void> {

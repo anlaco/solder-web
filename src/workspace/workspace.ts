@@ -28,9 +28,13 @@ export interface Workspace {
   list(): Promise<WorkspaceFile[]>;
   /** Copies an example into the workspace, keeping what is already there, and gives the path of its main OVI. */
   copyExample(example: Example): Promise<string>;
+  /** Hears of every file written or deleted. */
+  onChanged(listener: () => void): void;
 }
 
 export function createWorkspace(database: Database, library: string[]): Workspace {
+  const listeners = new Set<() => void>();
+  const changed = () => listeners.forEach((listener) => listener());
   const libraryPaths = new Set(library.map((file) => `${OVI_LIB_ROOT}/${file}`));
   const refuseLibrary = (path: string) => {
     if (isInLibrary(path)) throw new Error(`${path} is part of Solder's library, which is read only.`);
@@ -43,12 +47,18 @@ export function createWorkspace(database: Database, library: string[]): Workspac
     for (const { path } of files) refuseLibrary(path);
     const modified = Date.now();
     await database.putAll(STORES.files, files.map(({ path, text }) => ({ path, text, modified })));
+    changed();
   };
   return {
     read,
     writeAll,
     write: (path, text) => writeAll([{ path, text }]),
-    delete: (path) => database.delete(STORES.files, path),
+    async delete(path) {
+      refuseLibrary(path);
+      await database.delete(STORES.files, path);
+      changed();
+    },
+    onChanged: (listener) => void listeners.add(listener),
     list: async () => (await database.all<WorkspaceFile>(STORES.files)).sort((first, second) => first.path.localeCompare(second.path)),
     async copyExample({ folder, files, main }) {
       const missing: { path: string; text: string }[] = [];

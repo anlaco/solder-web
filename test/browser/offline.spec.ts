@@ -101,6 +101,23 @@ test("with an OVI open the new version waits, and never takes unsaved work with 
   expect(await site.storedText("/Kept.ovi")).not.toBeNull();
 });
 
+test("with only a project open the new version waits too, and never takes its unsaved work", async ({ own: { site, publish }, page }) => {
+  await openKept(site, page);
+  await page.getByRole("button", { name: "New project" }).click();
+  await site.projectMenu("My Computer", "my-computer.new", "my-computer.new.virtual-folder");
+  await site.explorer().locator(".pe-edit").fill("Kept");
+  await site.explorer().locator(".pe-edit").press("Enter");
+  await expect(site.projectRow("Kept")).toBeVisible();
+  await publish("version two");
+  await comeBack(page);
+  await expect(page.locator("#update")).toBeVisible({ timeout: 20_000 });
+  await page.locator("#update").getByRole("button", { name: "Update" }).click();
+  await expect(site.dialog()).toContainText("unsaved changes");
+  await site.answer("OK");
+  await expect(site.projectRow("Kept")).toBeVisible();
+  expect(await description(page)).not.toContain("version two");
+});
+
 test("a version with a file of another one is not installed", async ({ own: { site, publish }, page }) => {
   await site.start();
   await expect.poll(() => isKept(page), { timeout: 30_000 }).toBe(true);
@@ -130,7 +147,7 @@ test("Chrome finds nothing that keeps it from being installed", async ({ own: { 
   expect(installabilityErrors.map(({ errorId }) => errorId).filter((id) => id !== "in-incognito")).toEqual([]);
   const icons = await page.evaluate(async () => {
     const address = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')!.href;
-    const manifest = await (await fetch(address)).json();
+    const manifest: { icons: { type: string; src: string; sizes: string }[] } = await (await fetch(address)).json();
     return Promise.all(manifest.icons.filter(({ type }) => type === "image/png").map(async ({ src, sizes }) => {
       const image = await createImageBitmap(await (await fetch(new URL(src, address))).blob());
       return `${image.width}x${image.height}` === sizes;

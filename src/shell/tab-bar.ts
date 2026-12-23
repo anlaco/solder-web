@@ -13,7 +13,7 @@ const KINDS: { kind: WindowKind; label: string; sign: string }[] = [
 export function kindSwitch(dock: Dock): HTMLElement[] {
   const shown = dock.shownKind();
   return KINDS.map(({ kind, label, sign }) =>
-    element("button", { type: "button", "data-kind": kind, title: `${label} (Ctrl+E)`, "aria-pressed": !dock.isHome() && (dock.isSplit() || shown === kind), disabled: shown === null, onclick: () => (shown === kind ? (dock.setHome(false), dock.focusActive()) : dock.toggleShown()) },
+    element("button", { type: "button", "data-kind": kind, title: `${label} (Ctrl+E)`, "aria-pressed": !dock.isHome() && (dock.isSplit() || shown === kind), disabled: shown === null, onclick: () => (shown === kind ? dock.focusOVI() : dock.toggleShown()) },
       icon(sign), element("span", {}, label)));
 }
 

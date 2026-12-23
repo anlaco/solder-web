@@ -15,18 +15,19 @@ export function createTouchBar(root: HTMLElement, dock: Dock): void {
   /** Undo or Delete, as the window's Edit menu has it now. */
   function editButton(page: DockedPage | null, name: string, sign: string, command: string): HTMLElement {
     const id = `window.${page?.kind}.menu.edit.${command}`;
-    return button(name, sign, () => dock.run({ id, from: "menu" }), !menuRow(page, id)?.enabled || isRunning(page));
+    return button(name, sign, () => dock.run({ id, from: "menu" }, page), !menuRow(page, id)?.enabled || isRunning(page));
   }
 
   let drawn = "";
   dock.onChanged(() => {
-    const page = dock.activePage();
+    // Of the OVI, whatever has the menus: a Project Explorer has nothing to run.
+    const page = dock.oviPage();
     const running = isRunning(page);
     const edits = ["undo", "delete"].map((command) => menuRow(page, `window.${page?.kind}.menu.edit.${command}`)?.enabled);
     const state = JSON.stringify([page?.kind, !!page?.model, !!page?.canvas, dock.shownKind(), dock.isSplit(), dock.isHome(), running, edits]);
     if (state === drawn) return;
     drawn = state;
-    const toolbar = (command: string) => () => dock.run({ id: `window.${page?.kind}.toolbar.${command}`, from: "toolbar" });
+    const toolbar = (command: string) => () => dock.run({ id: `window.${page?.kind}.toolbar.${command}`, from: "toolbar" }, page);
     root.replaceChildren(
       ...kindSwitch(dock),
       running ? button("Stop", ICONS.stop, toolbar("abort-execution"), false) : button("Run", ICONS.run, toolbar("run"), !page?.model),

@@ -5,6 +5,7 @@ import { siteText, solderUrl } from "../site.ts";
 import { createCanvasView } from "./canvas-view.ts";
 import type { SolderWebHost } from "./connect-page.ts";
 import { createTouchKeyboard } from "./touch-keyboard.ts";
+import { followTreeTouches } from "./touch-tree.ts";
 import { followTouches } from "./touch.ts";
 
 /** What Solder's pages fetch from the root of their site, where the desktop's host serves it. */
@@ -50,7 +51,7 @@ async function showSolderPage(page: string): Promise<void> {
 
 const query = new URLSearchParams(location.search);
 const host = await (parent as unknown as { solderWeb: Promise<SolderWebHost> }).solderWeb;
-const { bridge, runPort, canvas } = host.connectPage(query, window);
+const { bridge, runPort, canvas, isTree } = host.connectPage(query, window);
 serveRootFiles();
 Object.assign(window, {
   solder: {
@@ -64,4 +65,5 @@ if (canvas) {
   canvas.attach(view);
   followTouches({ canvas: view, zoom: canvas.zoom, onTouched: createTouchKeyboard() });
 }
+if (isTree) followTreeTouches();
 await showSolderPage(query.get("page")!);

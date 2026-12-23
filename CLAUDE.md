@@ -83,9 +83,11 @@ Its own change, mixed with nothing else, when the developer asks:
 ## How it is made
 
 - `src/shell/`: the page, as Solder's docked view: the tabs and the window in view (`dock.ts`), an OVI's two pages
-  (`ovi-pages.ts`), the menu bar, Solder's toolbar, the files at the left, the touch bar and the dialogs. `layout.ts`
+  (`ovi-pages.ts`), the menu bar, Solder's toolbar, the files and Project Explorers at the left (`side.ts`), the touch
+  bar and the dialogs. `layout.ts`
   shares out the room, wide or narrow (a phone). `main.ts` puts everything together.
-- `src/host/`: what Electron's main process is to Solder. `editor-host.ts` opens, saves, closes and runs OVIs;
+- `src/host/`: what Electron's main process is to Solder. `editor-host.ts` opens, saves, closes and runs OVIs,
+  and `project-host.ts` opens, saves and closes projects;
   `connect-page.ts` answers `window.solder`, the contract of `editor/electron/preload.cjs`; `frame.ts` runs in each
   frame (`editor.html`) and brings Solder's page in, with fingers made into its mouse and keys (`touch.ts`,
   `touch-keyboard.ts`, `canvas-view.ts`); `unavailable.ts` says what the web does not have.

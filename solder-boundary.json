@@ -2,8 +2,27 @@
   "version": "v0.18.0-beta",
   "commit": "a04bbbefa86f93d6c9dd176d7e4f23988c096ff7",
   "modules": {
+    "core/model/auto-populating.ts": [
+      "autoPopulatingPlaces",
+      "filesOfListing",
+      "inDiskOrder"
+    ],
     "core/model/global-variable.ts": [
       "isGlobalText"
+    ],
+    "core/model/project-new-ovis.ts": [
+      "unsavedOviIds",
+      "withNewOviSaved",
+      "withoutNewOvi"
+    ],
+    "core/model/project.ts": [
+      "MY_COMPUTER",
+      "PROJECT_EXTENSION",
+      "blankProject",
+      "fileNameOf",
+      "isProjectPath",
+      "itemsWithPaths",
+      "readProject"
     ],
     "core/runtime/engine-interface.mjs": [
       "registerEngine"
@@ -38,8 +57,44 @@
       "recordSave",
       "windowTitle"
     ],
+    "editor/electron/project-dependencies.mjs": [
+      "projectDependencies"
+    ],
+    "editor/electron/project-dialogs.mjs": [
+      "addFileDialog",
+      "addFolderDialog",
+      "closeProjectDialogText",
+      "connectFolderDialog",
+      "hasOVIsOutsideProjects",
+      "openProjectDialog",
+      "projectSavePathFor",
+      "renameOviDialog",
+      "saveProjectDialog",
+      "unableToAddDialogText"
+    ],
+    "editor/electron/project-paths.mjs": [
+      "projectItemPath",
+      "rebaseProjectBody",
+      "snapshotOfFolder",
+      "storedProjectPath"
+    ],
+    "editor/electron/project-registry.mjs": [
+      "createProjectRegistry",
+      "isModified",
+      "projectBody",
+      "projectFileText",
+      "projectName",
+      "recordChange",
+      "recordSave"
+    ],
     "editor/electron/project-window-list.mjs": [
       "windowListRows"
+    ],
+    "editor/electron/project-window.mjs": [
+      "CREATE_PROJECT_DIALOG_SIZE",
+      "PROJECT_WINDOW_SIZE",
+      "cascadedPosition",
+      "projectWindowTitle"
     ],
     "editor/electron/run-error-dialogs.ts": [
       "closingAnswer"
@@ -59,6 +114,10 @@
       "withWindows"
     ],
     "editor/electron/type-definition-publishing.mjs": [],
+    "editor/electron/unsaved-files.mjs": [
+      "NEW_FILES_BUTTONS",
+      "newUnsavedFilesText"
+    ],
     "editor/electron/window-layout.mjs": [
       "newOVIBounds",
       "otherWindowKind"
@@ -96,7 +155,9 @@
     "build/icon.svg",
     "editor/dock-toolbar.html",
     "editor/index.html",
+    "editor/create-project.html",
     "editor/getting-started.html",
+    "editor/project.html",
     "editor/run-error-dialog.html",
     "docs/schema/blocks.json",
     "docs/schema/inventario-labview.json",

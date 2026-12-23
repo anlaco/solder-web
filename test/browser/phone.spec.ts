@@ -171,3 +171,29 @@ test("the whole menu is behind one button, and splits the screen in two", async 
   expect(panel.y + panel.height).toBeLessThanOrEqual(diagram.y);
   expect(diagram.width).toBe(page.viewportSize()!.width);
 });
+
+test("a project is made, and its OVI opened with two taps", async ({ site, page, fingers }) => {
+  await page.getByRole("button", { name: "New project" }).tap();
+  const middle = async (label: string) => {
+    const box = (await site.projectRow(label).locator(".pe-label").boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  await expect(site.projectRow("My Computer")).toBeVisible();
+  await fingers.hold(await middle("My Computer"));
+  for (const row of ["my-computer.new", "my-computer.new.vi"]) {
+    const box = (await site.explorer().locator(`.item-menu[data-id$=".${row}"]`).boundingBox())!;
+    await fingers.tap({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+  }
+  await site.loaded(NEW);
+  await expect(page.locator("#side")).toBeHidden();
+  await page.locator("#show-files").tap();
+  await expect(site.projectRow(NEW)).toBeVisible();
+  const row = await middle(NEW);
+  await fingers.tap(row);
+  await expect(page.locator("#side")).toBeVisible();
+  await fingers.tap(row);
+  await expect(site.title(`${NEW} Front Panel on Untitled Project 1/My Computer`)).toBeVisible();
+  await page.locator("#show-files").tap();
+  await page.locator("#whole-menu").tap();
+  await expect(page.locator(".menu-popup .opens", { hasText: "Project" })).toBeVisible();
+});

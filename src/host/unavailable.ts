@@ -3,7 +3,8 @@
 /** Each function, by the name of what a person pressed, and why it is not here. */
 export const UNAVAILABLE = Object.freeze({
   newDialog: ["New...", "The web version makes only OVIs, with New OVI. Type definitions, polymorphic OVIs and global variables are not in it yet."],
-  projects: ["Projects", "Projects are not in the web version yet: OVIs are kept in the workspace, in folders."],
+  builds: ["Build Specifications", "The web version does not build applications. A project keeps its build specifications, for Solder on the desktop."],
+  floatingWindows: ["Docked view", "The web version has only the docked view."],
   options: ["Options", "The web version has no options yet."],
   typeDefinitions: ["Type definitions", "The web version uses the type definitions an OVI follows, but does not make or edit them yet."],
   globals: ["Global variables", "Global variables are not in the web version yet."],
@@ -17,11 +18,6 @@ export type UnavailableFeature = keyof typeof UNAVAILABLE;
 /** The rows of Solder's menu bar that ask for one of them, by the last part of their ids. */
 const UNAVAILABLE_ROWS: Record<string, UnavailableFeature> = {
   new: "newDialog",
-  "create-project": "projects",
-  "open-project": "projects",
-  "save-project": "projects",
-  "close-project": "projects",
-  "show-project": "projects",
   options: "options",
   "customize-control": "typeDefinitions",
 };

@@ -1,11 +1,12 @@
 // Files between the workspace and the person's computer: what is uploaded, and what is downloaded.
 
 import { OVI_EXTENSIONS } from "../../solder/editor/src/common/ovi-paths.mjs";
+import { PROJECT_EXTENSION } from "../../solder/core/model/project.ts";
 import type { WorkspaceFile } from "./workspace.ts";
 import { zipOf } from "./zip.ts";
 
-/** What an OVI may need next to it: other OVIs, type definitions, polymorphic OVIs and window styles. */
-export const UPLOADED_EXTENSIONS: readonly string[] = [...OVI_EXTENSIONS, ".octl", ".sdp", ".css"];
+/** Projects, and what an OVI may need next to it: other OVIs, type definitions, polymorphic OVIs and window styles. */
+export const UPLOADED_EXTENSIONS: readonly string[] = [...OVI_EXTENSIONS, ".octl", ".sdp", ".css", PROJECT_EXTENSION];
 
 export interface Upload {
   files: { path: string; text: string }[];

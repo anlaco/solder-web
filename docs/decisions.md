@@ -99,6 +99,38 @@ Asked for by the developer: a PWA, the same site with a manifest and a service w
 
 **Unverified:** installing it on a real phone; Safari, where the app is thought to keep files apart from the browser's.
 
+## 6. Projects (2026-12-23)
+
+Asked for by the developer: projects can be made, not only OVIs. This takes them out of what decision 3 left for later.
+
+- **The Project Explorer is Solder's own page**, at the left as in the docked view of the desktop, with a tab beside
+  Files for each open project. Its registry, its paths, its Dependencies and its questions are Solder's modules;
+  `src/host/project-host.ts` only opens, saves and closes. The `.sdproj` is the desktop's, with nothing added.
+- **What is there:** Create, Open, Save and Close Project; new OVIs, virtual folders, files, snapshots and
+  auto-populating folders; Dependencies; Rename; the Files tab; and the project's rows in an OVI's menus.
+- **What is not:** new type definitions and building applications, which say why. A project keeps the build
+  specifications it came with.
+- **Folders** exist while a file is in them, for the workspace keeps only files: an auto-populating folder that loses its
+  last file becomes a virtual one, as on the desktop when its folder is deleted. Documents Solder does not open (a `.txt`,
+  say) are not uploaded, and stay in the project as items with no file.
+- **Drafts:** a project's unsaved work is kept as an OVI's is. A new OVI of it that had no file comes back as a draft of
+  its own, outside the project.
+- **A phone** has them too: hold for a row's menu, tap twice to open. Create Project's dialog has one size and does not fit,
+  so there a blank project is made at once.
+- Exit asks about the OVIs and closes them before it asks about the projects; the desktop asks about all of them first.
+- Our code is now checked with `noImplicitAny`, as Solder's is: without it, TypeScript finds errors in Solder that are not.
+- **The update of the app** (decision 5) waits for an open project as it does for an open OVI, and never takes its
+  unsaved changes.
+
+Found on the way and mended: drafts were kept by numbers that start again in each session, so that new work could write
+over what an earlier session left.
+
+**Needs of Solder, not posted yet:** `project-disk-requests.mjs` reads the disk itself, so what the tree shows of the files
+is put together again in `src/host/project-files.ts`; in an explorer as narrow as the docked one, a submenu opens over the
+row that opens it, and a click meant for that row runs the submenu's first one.
+
+**Unverified:** a project of the web opened in Solder's desktop editor; a real phone.
+
 ## The trial behind it (2026-12-22)
 
 A throwaway page of about 40 lines, not kept, ran Solder's own editor in a plain browser, with a stand-in for

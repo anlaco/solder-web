@@ -2,6 +2,7 @@
 // lists those kept in the browser, brings them in and out, and offers Solder's examples. On a phone it is home.
 
 import type { EditorHost } from "../host/editor-host.ts";
+import type { ProjectHost } from "../host/project-host.ts";
 import type { Draft, Drafts } from "../session/drafts.ts";
 import { siteUrl, type Catalog, type Example } from "../site.ts";
 import { downloadAll, downloadFile, readUpload, UPLOADED_EXTENSIONS } from "../workspace/transfer.ts";
@@ -18,6 +19,7 @@ interface Parts {
   workspace: Workspace;
   drafts: Drafts;
   host: EditorHost;
+  projects: ProjectHost;
   /** The drafts a session that ended left. */
   left: Draft[];
   app: AppInstall;
@@ -31,7 +33,8 @@ const link = (label: string, href: string) => element("a", { href, target: "_bla
 const button = (label: string, action: () => unknown, properties = {}) =>
   element("button", { type: "button", onclick: () => void Promise.resolve().then(action).catch((error: Error) => showMessage({ message: "It could not be done.", detail: error.message })), ...properties }, label);
 
-export function createFilesPanel(content: HTMLElement, { catalog, workspace, drafts, host, left, app }: Parts) {
+export function createFilesPanel(content: HTMLElement, { catalog, workspace, drafts, host, projects, left, app }: Parts) {
+  const isOpen = (path: string) => host.isOpen(path) || projects.isOpen(path);
   let unsaved = left;
   /** The sections a person folded or unfolded, by their titles. */
   const folded = new Map<string, boolean>();
@@ -42,7 +45,7 @@ export function createFilesPanel(content: HTMLElement, { catalog, workspace, dra
   async function upload(input: HTMLInputElement): Promise<void> {
     const { files, ignored } = await readUpload(input.files ?? []);
     input.value = "";
-    const open = files.find(({ path }) => host.isOpen(path));
+    const open = files.find(({ path }) => isOpen(path));
     if (open) throw new Error(`${open.path} is open. Close it first.`);
     const existing = (await workspace.list()).filter(({ path }) => files.some((file) => file.path === path));
     if (existing.length && !(await mayReplace(existing))) return;
@@ -53,7 +56,7 @@ export function createFilesPanel(content: HTMLElement, { catalog, workspace, dra
   }
 
   async function remove({ path }: WorkspaceFile): Promise<void> {
-    if (host.isOpen(path)) throw new Error(`${path} is open. Close it first.`);
+    if (isOpen(path)) throw new Error(`${path} is open. Close it first.`);
     const { response } = await showMessage({ title: "Delete", message: `Delete ${path}?`, detail: "It is deleted from this browser and cannot be recovered.", buttons: ["Delete", "Cancel"], defaultId: 1 });
     if (response !== 0) return;
     await workspace.delete(path);
@@ -81,15 +84,15 @@ export function createFilesPanel(content: HTMLElement, { catalog, workspace, dra
       await refresh();
     };
     return element("li", {}, element("span", {}, `${draft.path ?? draft.name}, ${when(draft.modified)}`),
-      button("Recover", () => settled(host.recover(draft))), button("Discard", () => settled(drafts.forget(draft.id))));
+      button("Recover", () => settled((draft.kind === "project" ? projects : host).recover(draft))), button("Discard", () => settled(drafts.discard(draft))));
   }
 
   const recovery = () =>
     unsaved.length > 0 && element("section", { className: "recovery" }, element("h2", {}, "Unsaved work from last time"), element("ul", {}, ...unsaved.map(draftRow)));
 
   /** A part of the panel under its title, which folds it. */
-  function section(title: string, isOpen: boolean, ...children: (Node | false | null)[]): HTMLElement {
-    const details = element("details", { open: folded.get(title) ?? isOpen }, element("summary", {}, title), ...children);
+  function section(title: string, startsOpen: boolean, ...children: (Node | false | null)[]): HTMLElement {
+    const details = element("details", { open: folded.get(title) ?? startsOpen }, element("summary", {}, title), ...children);
     details.ontoggle = () => folded.set(title, details.open);
     return details;
   }
@@ -123,7 +126,7 @@ export function createFilesPanel(content: HTMLElement, { catalog, workspace, dra
 
   const limits = () =>
     section("Not in the web version yet", false,
-      element("p", {}, "Projects, making type definitions, editing polymorphic OVIs, global variables, files, instruments (VISA), DAQ, libraries (.dll, .so) and building applications. Solder on the desktop has them, and opens the same .ovi files."),
+      element("p", {}, "Making type definitions, editing polymorphic OVIs, global variables, files, instruments (VISA), DAQ, libraries (.dll, .so) and building applications. Solder on the desktop has them, and opens the same .ovi and .sdproj files."),
       element("p", {}, "The browser keeps Ctrl+N, Ctrl+T and Ctrl+W for itself: use the menus, the split button and the tabs instead."));
 
   /** How to have it as an app; its button is there only where the browser lets a page ask. */
@@ -148,7 +151,7 @@ export function createFilesPanel(content: HTMLElement, { catalog, workspace, dra
       element("p", {}, `Solder Web ${catalog.version}, with Solder ${catalog.solder.version}. Free software, `, link("AGPL-3.0", siteUrl("LICENSE.txt")), ": ", link("source of this page", SOURCE_ADDRESS), ", ", link("source of this Solder", `${SOLDER_ADDRESS}/tree/${catalog.solder.commit}`), "."),
       element("p", {}, "Solder is inspired by LabVIEW, a trademark of National Instruments. Solder is not affiliated with, sponsored or endorsed by National Instruments."));
 
-  const start = () => element("div", { className: "actions" }, button("New OVI", host.openNew, { className: "primary" }), button("Open...", host.askAndOpen));
+  const start = () => element("div", { className: "actions" }, button("New OVI", host.openNew, { className: "primary" }), button("New project", projects.createBlank), button("Open...", host.askAndOpen));
 
   async function refresh(): Promise<void> {
     const files = await workspace.list();

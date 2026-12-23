@@ -116,10 +116,7 @@ test("a subOVI is chosen among the workspace's files and placed on the diagram",
 });
 
 test("what the web version does not have says why", async ({ site, page }) => {
-  await site.gettingStarted().locator('[data-action="create-project"]').click();
-  await expect(site.dialog()).toContainText("Projects are not in the web version yet");
-  await site.answer("OK");
-  // In the menus it is greyed as well, and says why when it is chosen all the same.
+  // In the menus it is greyed, and says why when it is chosen all the same.
   await site.newOVI("Untitled 1");
   await page.click('[data-menu$=".menu.tools"]');
   const options = page.locator('.menu-popup [data-row$=".options"]');

@@ -14,6 +14,17 @@ export interface OpenOVI {
   current: string | null;
   /** Unsaved whatever its text is: work recovered that never had a file. */
   unsavedFromStart?: boolean;
+  /** The project it is open in, what its titles say of it ("P.sdproj/My Computer") and the folder its first Save proposes. */
+  project?: string;
+  instance?: string;
+  projectFolder?: string | null;
+}
+
+/** A project as the OVIs opened in it know it. */
+export interface ProjectPlace {
+  id: string;
+  instance: string;
+  folder: string | null;
 }
 
 /** What Solder calls an OVI by: its path or, with no file yet, a key that is no path. */

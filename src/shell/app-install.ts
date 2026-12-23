@@ -1,5 +1,5 @@
 // Solder Web as an app: kept in the device to open with no connection, installed when the person asks, and kept at the
-// version of the web: it changes by itself with no OVI open, and asks first when there is one.
+// version of the web: it changes by itself with nothing open, and asks first when there is one.
 
 import { siteUrl } from "../site.ts";
 import { showMessage } from "./dialogs.ts";
@@ -16,13 +16,14 @@ const CHECK_EVERY_MS = 60 * 60 * 1000;
 interface AppInstallOptions {
   /** Where a new version is announced. */
   notice: HTMLElement;
-  hasOpenOVIs: () => boolean;
+  /** An OVI or a project is open. */
+  hasOpenWork: () => boolean;
   hasUnsavedWork: () => boolean;
   /** Whether it can be installed changed. */
   onChanged: () => void;
 }
 
-export function createAppInstall({ notice, hasOpenOVIs, hasUnsavedWork, onChanged }: AppInstallOptions) {
+export function createAppInstall({ notice, hasOpenWork, hasUnsavedWork, onChanged }: AppInstallOptions) {
   let question: InstallQuestion | null = null;
   const keep = (next: InstallQuestion | null) => {
     question = next;
@@ -36,7 +37,7 @@ export function createAppInstall({ notice, hasOpenOVIs, hasUnsavedWork, onChange
 
   /** The page loads again with the new version: what is not saved would come back only as a draft. */
   async function update(waiting: ServiceWorker): Promise<void> {
-    if (hasUnsavedWork()) return void showMessage({ title: "Update", message: "There are OVIs with unsaved changes.", detail: "Save or close them first: Solder Web loads again to update." });
+    if (hasUnsavedWork()) return void showMessage({ title: "Update", message: "There are unsaved changes.", detail: "Save them, or close what has them, first: Solder Web loads again to update." });
     navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
     waiting.postMessage("use-this-version");
   }
@@ -55,7 +56,7 @@ export function createAppInstall({ notice, hasOpenOVIs, hasUnsavedWork, onChange
       const { waiting } = registration;
       if (!waiting || !navigator.serviceWorker.controller) return;
       // Loading again closes what is open, and a dialog may be in the middle of something.
-      if (hasOpenOVIs() || document.querySelector("dialog[open]")) announce(waiting);
+      if (hasOpenWork() || document.querySelector("dialog[open]")) announce(waiting);
       else void update(waiting);
     };
     const check = async () => {
