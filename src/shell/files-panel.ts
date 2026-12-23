@@ -1,22 +1,18 @@
-// The Workspace window, the one thing here that the desktop does not have: there the files are the computer's. It lists
-// the files kept in the browser, brings them in and out, and offers Solder's examples.
+// The files at the left of the page, the one thing here that the desktop does not have: there they are the computer's. It
+// lists those kept in the browser, brings them in and out, and offers Solder's examples. On a phone it is home.
 
 import type { EditorHost } from "../host/editor-host.ts";
 import type { Draft, Drafts } from "../session/drafts.ts";
 import { siteUrl, type Catalog, type Example } from "../site.ts";
 import { downloadAll, downloadFile, readUpload, UPLOADED_EXTENSIONS } from "../workspace/transfer.ts";
 import type { Workspace, WorkspaceFile } from "../workspace/workspace.ts";
-import type { Desktop } from "./desktop.ts";
 import { showMessage } from "./dialogs.ts";
-import { element } from "./elements.ts";
-import type { PageWindow } from "./page-window.ts";
+import { element, icon, ICONS } from "./elements.ts";
 
 const SOURCE_ADDRESS = "https://github.com/anlaco/solder-web";
 const SOLDER_ADDRESS = "https://github.com/anlaco/solder";
-const WINDOW_SIZE = { width: 640, height: 560 };
 
 interface Parts {
-  desktop: Desktop;
   catalog: Catalog;
   workspace: Workspace;
   drafts: Drafts;
@@ -33,10 +29,10 @@ const link = (label: string, href: string) => element("a", { href, target: "_bla
 const button = (label: string, action: () => unknown, properties = {}) =>
   element("button", { type: "button", onclick: () => void Promise.resolve().then(action).catch((error: Error) => showMessage({ message: "It could not be done.", detail: error.message })), ...properties }, label);
 
-export function createWorkspaceWindow({ desktop, catalog, workspace, drafts, host, left }: Parts) {
-  const content = element("div", { className: "workspace" });
+export function createFilesPanel(content: HTMLElement, { catalog, workspace, drafts, host, left }: Parts) {
   let unsaved = left;
-  let window: PageWindow | null = null;
+  /** The sections a person folded or unfolded, by their titles. */
+  const folded = new Map<string, boolean>();
 
   const mayReplace = async (files: WorkspaceFile[]) =>
     (await showMessage({ title: "Upload", message: `${files.length} of these files are already in the workspace.`, detail: files.map((file) => file.path).join("\n"), buttons: ["Replace", "Cancel"], defaultId: 1 })).response === 0;
@@ -89,41 +85,64 @@ export function createWorkspaceWindow({ desktop, catalog, workspace, drafts, hos
   const recovery = () =>
     unsaved.length > 0 && element("section", { className: "recovery" }, element("h2", {}, "Unsaved work from last time"), element("ul", {}, ...unsaved.map(draftRow)));
 
-  const fileRow = (file: WorkspaceFile) =>
-    element("tr", { "data-path": file.path },
-      element("td", {}, button(file.path, () => host.openPath(file.path), { className: "link" })),
-      element("td", {}, when(file.modified)),
-      element("td", {}, button("Download", () => downloadFile(file.path, file.text)), button("Delete", () => remove(file))));
+  /** A part of the panel under its title, which folds it. */
+  function section(title: string, isOpen: boolean, ...children: (Node | false)[]): HTMLElement {
+    const details = element("details", { open: folded.get(title) ?? isOpen }, element("summary", {}, title), ...children);
+    details.ontoggle = () => folded.set(title, details.open);
+    return details;
+  }
+
+  const fileRow = (file: WorkspaceFile) => {
+    const name = file.path.slice(file.path.lastIndexOf("/") + 1);
+    const small = (label: string, sign: string, action: () => unknown) => {
+      const made = button("", action, { className: "small", title: label, "aria-label": label });
+      made.append(icon(sign));
+      return made;
+    };
+    return element("li", { "data-path": file.path, title: `${file.path}\n${when(file.modified)}` },
+      button(name, () => host.openPath(file.path), { className: "link" }),
+      small("Download", ICONS.download, () => downloadFile(file.path, file.text)), small("Delete", ICONS.delete, () => remove(file)));
+  };
+
+  /** The files by the folder they are in, as the paths say it. */
+  function fileList(files: WorkspaceFile[]): HTMLElement[] {
+    const folders = Map.groupBy(files, ({ path }) => path.slice(0, path.lastIndexOf("/")));
+    return [...folders].flatMap(([folder, inside]) => [element("h3", { hidden: !folder }, folder.slice(1)), element("ul", { className: "files" }, ...inside.map(fileRow))]);
+  }
 
   const filesSection = (files: WorkspaceFile[]) =>
-    element("section", {}, element("h2", {}, "Your files"),
-      element("p", {}, "They are kept in this browser, on this computer, and never sent anywhere. Clearing the browser's data deletes them: download a copy of what matters."),
+    section("Your files", true, ...fileList(files),
       element("div", { className: "actions" }, uploader("Upload files", false), uploader("Upload a folder", true), button("Download all (.zip)", () => downloadAll(files), { disabled: !files.length })),
-      files.length > 0 && element("table", {}, element("tbody", {}, ...files.map(fileRow))));
+      element("p", {}, "Kept in this browser and never sent anywhere. Clearing the browser's data deletes them: download a copy of what matters."));
 
   const examplesSection = () =>
-    element("section", {}, element("h2", {}, "Examples"), element("p", {}, "Each one is copied into your files, so you can change it."),
-      element("div", { className: "actions" }, ...catalog.examples.map((example) => button(titleOf(example), () => openExample(example), { "data-example": example.folder }))));
+    section("Examples", true, element("ul", { className: "files" }, ...catalog.examples.map((example) => element("li", {}, button(titleOf(example), () => openExample(example), { className: "link", "data-example": example.folder })))),
+      element("p", {}, "Each one is copied into your files, so you can change it."));
 
   const limits = () =>
-    element("section", {}, element("h2", {}, "Not in the web version yet"),
+    section("Not in the web version yet", false,
       element("p", {}, "Projects, making type definitions, editing polymorphic OVIs, global variables, files, instruments (VISA), DAQ, libraries (.dll, .so) and building applications. Solder on the desktop has them, and opens the same .ovi files."),
-      element("p", {}, "The browser may keep Ctrl+N, Ctrl+T and Ctrl+W for itself: use the File and Window menus instead."));
+      element("p", {}, "The browser keeps Ctrl+N, Ctrl+T and Ctrl+W for itself: use the menus, the split button and the tabs instead."));
+
+  /** What a finger does, for whoever has one. */
+  const gestures = () =>
+    section("Using it by touch", false,
+      element("p", {}, "Tap to choose, hold for the menu of what is under your finger, drag to move it. Drag the empty canvas to scroll and use two fingers to zoom."),
+      element("p", {}, "To wire, tap one terminal and then the other. Add opens the palette: tap a block, then the place where it goes."));
 
   const about = () =>
     element("footer", {},
       element("p", {}, `Solder Web ${catalog.version}, with Solder ${catalog.solder.version}. Free software, `, link("AGPL-3.0", siteUrl("LICENSE.txt")), ": ", link("source of this page", SOURCE_ADDRESS), ", ", link("source of this Solder", `${SOLDER_ADDRESS}/tree/${catalog.solder.commit}`), "."),
       element("p", {}, "Solder is inspired by LabVIEW, a trademark of National Instruments. Solder is not affiliated with, sponsored or endorsed by National Instruments."));
 
+  const start = () => element("div", { className: "actions" }, button("New OVI", host.openNew, { className: "primary" }), button("Open...", host.askAndOpen));
+
   async function refresh(): Promise<void> {
     const files = await workspace.list();
-    content.replaceChildren(...[recovery(), examplesSection(), filesSection(files), limits(), about()].filter((part) => part !== false));
+    const scrolled = content.scrollTop;
+    content.replaceChildren(...[start(), recovery(), filesSection(files), examplesSection(), gestures(), limits(), about()].filter((part) => part !== false));
+    content.scrollTop = scrolled;
   }
 
-  const open = () => {
-    const area = desktop.workArea();
-    const [width, height] = [Math.min(WINDOW_SIZE.width, area.width), Math.min(WINDOW_SIZE.height, area.height)];
-    return desktop.open({ title: "Workspace", content, bounds: { width, height, x: area.width - width, y: 0 }, listed: false, onClose: () => window?.setShown(false) });
-  };
-  return { refresh, show: () => desktop.focus((window ??= open())) };
+  return { refresh };
 }

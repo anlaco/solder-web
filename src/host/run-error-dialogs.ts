@@ -3,7 +3,7 @@
 
 import { closingAnswer } from "../../solder/editor/electron/run-error-dialogs.ts";
 import { showPageDialog } from "../shell/dialogs.ts";
-import { solderPageUrl } from "../shell/ovi-windows.ts";
+import { solderPageUrl } from "../shell/ovi-pages.ts";
 
 /** A Run's question, as Solder's run worker asks it. */
 export interface ErrorQuestion {

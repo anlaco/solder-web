@@ -82,11 +82,13 @@ Its own change, mixed with nothing else, when the developer asks:
 
 ## How it is made
 
-- `src/shell/`: the page: its windows (`page-window.ts`, `desktop.ts`), an OVI's two (`ovi-windows.ts`), Getting Started,
-  Workspace and the dialogs. `main.ts` puts everything together.
+- `src/shell/`: the page, as Solder's docked view: the tabs and the window in view (`dock.ts`), an OVI's two pages
+  (`ovi-pages.ts`), the menu bar, Solder's toolbar, the files at the left, the touch bar and the dialogs. `layout.ts`
+  shares out the room, wide or narrow (a phone). `main.ts` puts everything together.
 - `src/host/`: what Electron's main process is to Solder. `editor-host.ts` opens, saves, closes and runs OVIs;
   `connect-page.ts` answers `window.solder`, the contract of `editor/electron/preload.cjs`; `frame.ts` runs in each
-  frame (`editor.html`) and brings Solder's page in; `unavailable.ts` says what the web does not have.
+  frame (`editor.html`) and brings Solder's page in, with fingers made into its mouse and keys (`touch.ts`,
+  `touch-keyboard.ts`, `canvas-view.ts`); `unavailable.ts` says what the web does not have.
 - `src/run/`: the run service and its engine. `src/session/`: open OVIs and drafts. `src/workspace/`: files, uploads, ZIP.
 - `scripts/`: the build into `dist/` and the local server that imitates GitHub Pages.
 
@@ -97,6 +99,6 @@ git submodule update --init   # Solder, after cloning
 npm install && npx playwright install chromium firefox   # once
 npm start                     # builds and serves the site on this computer
 npm test                      # types, the boundary with Solder and the build
-npm run test:browser          # builds and tries the site in Chromium and Firefox
+npm run test:browser          # builds and tries the site in Chromium, Firefox and a phone's screen
 gh workflow run site.yml      # publishes main on GitHub Pages, once its tests pass: only when asked
 ```

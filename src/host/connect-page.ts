@@ -4,9 +4,12 @@
 import { readHierarchyTexts } from "../../solder/editor/src/common/ovi-paths.mjs";
 import { windowListRows } from "../../solder/editor/electron/project-window-list.mjs";
 import { showMessage } from "../shell/dialogs.ts";
-import type { WindowKind } from "../shell/ovi-windows.ts";
+import type { CanvasView, PageCommand, PageModel } from "../shell/dock.ts";
+import type { WindowKind } from "../shell/ovi-pages.ts";
 import { OVI_LIB_ROOT } from "../workspace/workspace.ts";
+import type { ToolbarBridge } from "../shell/toolbar.ts";
 import type { EditorHost } from "./editor-host.ts";
+import type { Zoom } from "./canvas-view.ts";
 import type { PageEvents } from "./page-events.ts";
 import type { ErrorDialogBridge, ErrorQuestion } from "./run-error-dialogs.ts";
 import { noAnswer } from "./unavailable.ts";
@@ -17,21 +20,32 @@ export interface ConnectedPage {
   bridge: object;
   /** A viewer's port to the Run of the page's OVI; a dialog's page has none. */
   runPort?: () => MessagePort;
+  /** The canvas of an OVI's window: how it is drawn, and what the shell may ask of it. */
+  canvas?: { zoom: Zoom; attach(view: CanvasView): void };
 }
 
 export interface SolderWebHost {
   connectPage(query: URLSearchParams, page: Window): ConnectedPage;
 }
 
-export function createSolderWebHost(host: EditorHost, events: PageEvents): SolderWebHost {
+export function createSolderWebHost(host: EditorHost, events: PageEvents, toolbar: ToolbarBridge, isNarrow: () => boolean): SolderWebHost {
   return {
     connectPage(query, page) {
       const dialog = query.get("dialog");
       if (dialog) return { bridge: { runErrorDialog: host.errorDialogs.bridgeOf(dialog) satisfies ErrorDialogBridge | undefined } };
+      if (query.get("page") === "dock-toolbar.html") return { bridge: { layout: toolbar } };
       if (!query.has("vi")) return { bridge: gettingStartedBridge(host) };
       const [id, kind] = [query.get("vi")!, query.get("ventana") as WindowKind];
       page.addEventListener("focus", () => host.windowActivated(id, kind));
-      return { bridge: oviPageBridge(host, events, id, kind), runPort: () => host.runPort(id) };
+      const zoom = { get: () => host.dock.zoomOf(id, kind), set: (wanted: number) => host.dock.setZoom(id, kind, wanted) };
+      let view: CanvasView | null = null;
+      const canvas = { zoom, attach: (attached: CanvasView) => void (view = attached) };
+      // What is drawn on a phone starts in view: its first size is a desktop's.
+      const pagePainted = () => {
+        host.dock.updatePage(id, kind, { canvas: view });
+        if (isNarrow()) void view?.fit();
+      };
+      return { bridge: { ...oviPageBridge(host, events, id, kind), pagePainted }, runPort: () => host.runPort(id), canvas };
     },
   };
 }
@@ -96,7 +110,6 @@ function fileFunctions(host: EditorHost, id: string) {
 function windowFunctions(host: EditorHost, id: string, kind: WindowKind) {
   const nothing = () => {};
   return {
-    pagePainted: nothing,
     scrolled: (origin: { x: number; y: number }) => host.scrolled(id, kind, origin),
     // Only the desktop needs them: it keeps in memory an OVI closed with its decision deferred.
     reportCallees: nothing,
@@ -107,9 +120,16 @@ function windowFunctions(host: EditorHost, id: string, kind: WindowKind) {
     cerrarTodos: () => void host.closeAll(),
     salir: () => void host.closeAll(),
     alternarVentana: () => host.toggleWindow(id, kind),
-    teselar: () => host.tile(id),
+    teselar: () => host.dock.toggleSplit(),
     inicio: { mostrar: () => host.gettingStarted.show() },
-    layout: { get: async () => "floating", isPageDocked: async () => false, onChanged: nothing, onRun: nothing },
+    layout: {
+      get: async () => "docked",
+      isPageDocked: async () => true,
+      // There is no other view to switch to.
+      onChanged: nothing,
+      onRun: (run: (command: PageCommand) => void) => host.dock.updatePage(id, kind, { run }),
+      sendModel: (model: PageModel) => host.dock.updatePage(id, kind, { model }),
+    },
   };
 }
 

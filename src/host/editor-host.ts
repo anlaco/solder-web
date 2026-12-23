@@ -15,9 +15,9 @@ import { missingForRun, type RunService } from "../run/browser-engine.ts";
 import type { Draft, Drafts } from "../session/drafts.ts";
 import { keyOf, type OpenOVI } from "../session/open-ovi.ts";
 import { askPath, showMessage } from "../shell/dialogs.ts";
-import type { Desktop } from "../shell/desktop.ts";
+import type { Dock } from "../shell/dock.ts";
 import type { GettingStarted } from "../shell/getting-started.ts";
-import { createOVIWindows, WINDOW_KINDS, type OVIWindows, type WindowKind } from "../shell/ovi-windows.ts";
+import { createOVIPages, WINDOW_KINDS, type OVIPages, type WindowKind } from "../shell/ovi-pages.ts";
 import { OVI_LIB_ROOT, isInLibrary, type Workspace } from "../workspace/workspace.ts";
 import type { PageEvents } from "./page-events.ts";
 import { createRunErrorDialogs, type ErrorQuestion } from "./run-error-dialogs.ts";
@@ -28,7 +28,7 @@ interface Parts {
   drafts: Drafts;
   runs: RunService;
   events: PageEvents;
-  desktop: Desktop;
+  dock: Dock;
   gettingStarted: GettingStarted;
   /** The workspace's files, or the OVIs open, changed. */
   onFilesChanged: () => void;
@@ -36,7 +36,7 @@ interface Parts {
 
 /** What an open OVI has besides its text: its two windows and its hold on the run service. */
 interface OpenWindows {
-  windows: OVIWindows;
+  windows: OVIPages;
   holders: { close(): void }[];
   running: boolean;
   saving: boolean;
@@ -59,7 +59,7 @@ function sharedValue<Value>(initial: Value, onChanged: (value: Value) => void) {
   };
 }
 
-export function createEditorHost({ workspace, drafts, runs, events, desktop, gettingStarted, onFilesChanged }: Parts) {
+export function createEditorHost({ workspace, drafts, runs, events, dock, gettingStarted, onFilesChanged }: Parts) {
   const registry = createRegistry();
   const open = new Map<string, OpenWindows>();
   const reservations = createReservations();
@@ -79,16 +79,15 @@ export function createEditorHost({ workspace, drafts, runs, events, desktop, get
     // The OVI is in the run service's memory while it is open; its windows are only viewers of its Run.
     const holder = runs.open(id, { onRunning: (running: boolean) => runningChanged(ovi, running) });
     activated = [...WINDOW_KINDS.map((kind) => windowKey(id, kind)), ...activated];
-    const windows = createOVIWindows(desktop, {
+    const windows = createOVIPages(dock, {
       id,
       text: ovi.initialText,
       openCount: open.size,
       titleOf: (kind) => titleOf(ovi, kind),
-      // Closing the diagram only hides it; closing the panel closes the OVI, as on the desktop.
-      onClose: (kind) => void (kind === "block-diagram" ? hideDiagram(id) : close(id)),
+      label: () => ({ text: `${oviName(ovi)}${isDirty(ovi) ? " *" : ""}`, running: open.get(id)?.running ?? false }),
+      onClose: () => void close(id),
     });
     open.set(id, { windows, holders: [holder], running: false, saving: false });
-    gettingStarted.hide();
     onFilesChanged();
   }
 
@@ -309,7 +308,7 @@ export function createEditorHost({ workspace, drafts, runs, events, desktop, get
   const windowKey = (id: string, kind: WindowKind) => `${id} ${kind}`;
   const idOf = (key: string) => key.split(" ")[0];
   const kindOf = (key: string) => key.split(" ")[1] as WindowKind;
-  const hideDiagram = (id: string) => open.get(id)?.windows.hide("block-diagram");
+  const hideDiagram = (id: string) => open.get(id)?.windows.hideDiagram();
 
   return {
     openNew, openPath, recover, choosePath, askAndOpen, changed, save, close, closeAll, runPort, askAboutError, setReserved, readText, errorDialogs, explain,
@@ -332,7 +331,7 @@ export function createEditorHost({ workspace, drafts, runs, events, desktop, get
     windowList: () => activated.map((key) => ({ key, title: titleOf(oviOf(idOf(key))!, kindOf(key)) })),
     activateWindow: (key: string) => open.get(idOf(key))?.windows.focus(kindOf(key)),
     toggleWindow: (id: string, kind: WindowKind) => open.get(id)?.windows.toggle(kind),
-    tile: (id: string) => open.get(id)?.windows.tile(),
+    dock,
     scrolled: (id: string, kind: WindowKind, origin: { x: number; y: number }) => open.get(id)?.windows.scrolled(kind, origin),
   };
 }

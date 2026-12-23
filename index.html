@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="description" content="Solder, a free visual programming language inspired by LabVIEW, in your browser." />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:" />
     <title>Solder Web</title>
@@ -10,8 +10,20 @@
     <link rel="stylesheet" href="src/shell/shell.css" />
   </head>
   <body>
-    <main id="desktop"></main>
-    <nav id="bar" aria-label="Windows"></nav>
+    <header id="top">
+      <button type="button" id="show-start" title="Getting Started"><img src="solder/build/icon.svg" alt="" /><span>Solder</span></button>
+      <button type="button" id="show-files">Files</button>
+      <nav id="menus" aria-label="Menus"></nav>
+    </header>
+    <div id="toolbar"></div>
+    <aside id="files" aria-label="Files"></aside>
+    <div id="files-splitter" class="splitter"></div>
+    <nav id="tabs" aria-label="Open OVIs"></nav>
+    <main id="panes">
+      <div id="panes-splitter" class="splitter"></div>
+      <div id="start"></div>
+    </main>
+    <nav id="touch-bar" aria-label="Commands"></nav>
     <div id="notice"><p>Loading Solder Web. If it stays here, your browser has scripts turned off or is too old.</p></div>
     <script type="module" src="src/shell/main.ts"></script>
   </body>
