@@ -143,7 +143,7 @@ export function createFilesPanel(content: HTMLElement, { catalog, workspace, dra
   /** What a finger does, for whoever has one. */
   const gestures = () =>
     section("Using it by touch", false,
-      element("p", {}, "Tap to choose, hold for the menu of what is under your finger, drag to move it. Drag the empty canvas to scroll and use two fingers to zoom."),
+      element("p", {}, "Tap to choose, drag to move, tap twice to edit a value or a text, and hold for the menu of what is under your finger. While an OVI runs, one tap uses its controls. Drag the empty canvas to scroll and use two fingers to zoom."),
       element("p", {}, "To wire, tap one terminal and then the other. Add opens the palette: tap a block, then the place where it goes."));
 
   const about = () =>

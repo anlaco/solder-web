@@ -70,6 +70,11 @@ Asked for by the developer: floating windows inside a page were hard to look at 
 - **Touch:** Solder's pages know only the mouse and keys, so fingers are made into them in each frame: tap, double tap,
   hold for a right click, drag, one finger to scroll the empty canvas, two to zoom, and the phone's keyboard while
   something is typed. Selecting with a rectangle has no gesture.
+- **On an object of the Front Panel** (2026-12-24, asked for by the developer after trying it on a real phone, where editing
+  was awkward): one tap chooses it, a drag moves it by any of its parts, two taps edit its value, and holding opens its
+  menu. With the mouse, as in LabVIEW, one press in a value types in it and only its edge of 4 px moves it. A Boolean
+  changes with two taps too. While the OVI runs, one tap operates, as with the mouse. The arrows of a numeric do not step
+  it while editing: two taps type.
 - **Menus are drawn here**, from what the pages send, so what the web lacks is greyed with its reason. Palettes and
   right-click menus are still Solder's, and say it when they are used.
 - **Files:** the windows' places in an `.ovi` are kept as the desktop left them; a new OVI gets those of a 1600 by 900

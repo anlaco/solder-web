@@ -52,16 +52,17 @@ async function newOVI(site: Site): Promise<void> {
   await site.loaded(NEW);
 }
 
-/** Adds a numeric control with the palette, at `at`. */
-async function addNumeric(site: Site, fingers: Fingers, at: Point): Promise<void> {
+/** Adds a control with the palette, through the icons `ids`, at `at`. */
+async function addControl(site: Site, fingers: Fingers, ids: string[], at: Point): Promise<void> {
   await command(site.page, "add").tap();
-  for (const id of ["numeric", "numeric.numeric-control"]) {
+  for (const id of ids) {
     const icon = `[data-id="palette.controls.modern.${id}"]`;
     await expect(site.ovi(NEW, "front-panel").locator(icon)).toBeVisible();
     await fingers.tap(await middleOf(site, NEW, "front-panel", icon));
   }
   await fingers.tap(at);
 }
+const addNumeric = (site: Site, fingers: Fingers, at: Point) => addControl(site, fingers, ["numeric", "numeric.numeric-control"], at);
 
 test("the files are home, and an example opened from them fits the screen and runs", async ({ site, page }) => {
   await expect(page.locator("#files")).toBeVisible();
@@ -80,31 +81,42 @@ test("the files are home, and an example opened from them fits the screen and ru
   await expect(site.title(`${MONITOR} Front Panel`)).toBeVisible();
 });
 
-test("a control is added, moved, undone and deleted", async ({ site, page, fingers }) => {
+const CONTROL = ".objeto-panel:not(.fantasma)";
+
+test("a control is added, moved by its middle, undone and deleted", async ({ site, page, fingers }) => {
   await newOVI(site);
   await addNumeric(site, fingers, { x: 200, y: 400 });
-  const control = site.ovi(NEW, "front-panel").locator(".objeto-panel:not(.fantasma)");
+  const control = site.ovi(NEW, "front-panel").locator(CONTROL);
   await expect(control).toHaveCount(1);
   await expect(site.tab(NEW)).toContainText("*");
-  await fingers.tap({ x: 60, y: 600 });
-  const before = (await control.boundingBox())!;
-  // By its label's side of the edge: the box in its middle is for typing, as with the mouse.
-  const grip = { x: before.x + before.width - 2, y: before.y + before.height - 2 };
-  await fingers.drag([grip, { x: grip.x + 40, y: grip.y + 90 }]);
-  await expect.poll(async () => Math.round((await control.boundingBox())!.y - before.y)).toBe(90);
+  const top = async () => Math.round((await control.boundingBox())!.y);
+  const before = await top();
+  // Its label is still being typed: the drag ends that and moves the control all the same.
+  const middle = await middleOf(site, NEW, "front-panel", CONTROL);
+  await fingers.drag([middle, { x: middle.x + 40, y: middle.y + 90 }]);
+  await expect.poll(async () => (await top()) - before).toBe(90);
+  // Once more, now that it is chosen.
+  await fingers.drag([{ x: middle.x + 40, y: middle.y + 90 }, { x: middle.x, y: middle.y + 150 }]);
+  await expect.poll(async () => (await top()) - before).toBe(150);
   await command(page, "undo").tap();
-  await expect.poll(async () => Math.round((await control.boundingBox())!.y - before.y)).toBe(0);
-  await fingers.tap(grip);
+  await expect.poll(async () => (await top()) - before).toBe(90);
+  await command(page, "undo").tap();
+  await expect.poll(async () => (await top()) - before).toBe(0);
+  await fingers.tap(middle);
   await command(page, "delete").tap();
   await expect(control).toHaveCount(0);
 });
 
-test("a value is typed with the phone's keyboard", async ({ site, page, fingers }) => {
+test("one tap chooses a control, and two type its value with the phone's keyboard", async ({ site, page, fingers }) => {
   await newOVI(site);
   await addNumeric(site, fingers, { x: 200, y: 400 });
   await fingers.tap({ x: 60, y: 600 });
   const panel = site.ovi(NEW, "front-panel");
   const value = await middleOf(site, NEW, "front-panel", "[data-casilla]");
+  await fingers.tap(value);
+  await expect(panel.locator(`${CONTROL}.seleccionado`)).toHaveCount(1);
+  await expect(panel.locator(".caret, .texto-elegido")).toHaveCount(0);
+  await page.waitForTimeout(500);
   await fingers.tap(value);
   await fingers.tap(value);
   await expect(panel.locator("textarea")).toBeFocused();
@@ -115,6 +127,38 @@ test("a value is typed with the phone's keyboard", async ({ site, page, fingers 
   await expect(panel.locator("[data-casilla]")).toContainText("42");
   await expect(panel.locator("textarea")).not.toBeFocused();
   await expect(page.locator("#touch-bar")).toBeVisible();
+});
+
+test("a Boolean changes with two taps, and neither with one nor when it is moved", async ({ site, page, fingers }) => {
+  await newOVI(site);
+  await addControl(site, fingers, ["boolean", "boolean.push-button"], { x: 200, y: 400 });
+  await fingers.tap({ x: 60, y: 600 });
+  const panel = site.ovi(NEW, "front-panel");
+  const on = panel.locator(`${CONTROL}.sd-on`);
+  const middle = await middleOf(site, NEW, "front-panel", CONTROL);
+  await fingers.tap(middle);
+  await expect(panel.locator(`${CONTROL}.seleccionado`)).toHaveCount(1);
+  await expect(on).toHaveCount(0);
+  await fingers.drag([middle, { x: middle.x, y: middle.y + 60 }]);
+  const moved = await middleOf(site, NEW, "front-panel", CONTROL);
+  expect(Math.round(moved.y - middle.y)).toBe(60);
+  await expect(on).toHaveCount(0);
+  await fingers.tap(moved);
+  await fingers.tap(moved);
+  await expect(on).toHaveCount(1);
+});
+
+test("while the OVI runs, one tap operates a control", async ({ site, page, fingers }) => {
+  await page.locator('[data-example="temperature-monitor"]').tap();
+  await site.loaded(MONITOR);
+  await page.waitForTimeout(500);
+  const panel = site.ovi(MONITOR, "front-panel");
+  const value = panel.locator(`${CONTROL}:has([data-paso]) [data-casilla]`).first();
+  const box = (await value.boundingBox())!;
+  await command(page, "run").tap();
+  await expect(command(page, "stop")).toBeVisible();
+  await fingers.tap({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+  await expect(panel.locator(".caret, .texto-elegido").first()).toBeAttached();
 });
 
 test("a finger scrolls the empty canvas both ways, and two zoom on what they hold", async ({ site, page, fingers }) => {

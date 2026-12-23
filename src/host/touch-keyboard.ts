@@ -3,7 +3,7 @@
 // sight takes the focus while something is being typed, and each change of its text becomes the keys that make it.
 
 /** How Solder draws a text being typed: its caret, or the text chosen whole. */
-const TYPING = ".caret, .caret-selector, .texto-elegido";
+export const TYPING = ".caret, .caret-selector, .texto-elegido";
 /** Kept at the start of the field: with nothing to erase, a phone does not tell that Backspace was pressed. */
 const FILLER = "\u00a0\u00a0";
 

@@ -89,7 +89,7 @@ Its own change, mixed with nothing else, when the developer asks:
 - `src/host/`: what Electron's main process is to Solder. `editor-host.ts` opens, saves, closes and runs OVIs,
   and `project-host.ts` opens, saves and closes projects;
   `connect-page.ts` answers `window.solder`, the contract of `editor/electron/preload.cjs`; `frame.ts` runs in each
-  frame (`editor.html`) and brings Solder's page in, with fingers made into its mouse and keys (`touch.ts`,
+  frame (`editor.html`) and brings Solder's page in, with fingers made into its mouse and keys (`touch.ts`, `touch-panel.ts`,
   `touch-keyboard.ts`, `canvas-view.ts`); `unavailable.ts` says what the web does not have.
 - `src/run/`: the run service and its engine. `src/session/`: open OVIs and drafts. `src/workspace/`: files, uploads, ZIP.
 - `src/offline/`: the service worker, which keeps the whole site in the browser; `src/shell/app-install.ts` installs and
