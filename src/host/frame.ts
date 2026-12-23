@@ -2,7 +2,10 @@
 // preload gives it on the desktop) and only then brings the page in.
 
 import { siteText, solderUrl } from "../site.ts";
+import { createCanvasView } from "./canvas-view.ts";
 import type { SolderWebHost } from "./connect-page.ts";
+import { createTouchKeyboard } from "./touch-keyboard.ts";
+import { followTouches } from "./touch.ts";
 
 /** What Solder's pages fetch from the root of their site, where the desktop's host serves it. */
 const ROOT_FILES: Record<string, string> = {
@@ -46,8 +49,8 @@ async function showSolderPage(page: string): Promise<void> {
 }
 
 const query = new URLSearchParams(location.search);
-const host = (parent as unknown as { solderWeb: SolderWebHost }).solderWeb;
-const { bridge, runPort } = host.connectPage(query, window);
+const host = await (parent as unknown as { solderWeb: Promise<SolderWebHost> }).solderWeb;
+const { bridge, runPort, canvas } = host.connectPage(query, window);
 serveRootFiles();
 Object.assign(window, {
   solder: {
@@ -56,4 +59,9 @@ Object.assign(window, {
     ...(runPort && { run: { attach: () => window.postMessage({ solderRunPort: true }, location.origin, [runPort()]) } }),
   },
 });
+if (canvas) {
+  const view = createCanvasView(canvas.zoom);
+  canvas.attach(view);
+  followTouches({ canvas: view, zoom: canvas.zoom, onTouched: createTouchKeyboard() });
+}
 await showSolderPage(query.get("page")!);

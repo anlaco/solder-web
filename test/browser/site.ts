@@ -20,48 +20,49 @@ export class Site {
     this.url = url;
   }
 
-  /** The windows shown whose title starts with `title`. */
-  window = (title: string) => this.page.locator(".window.shown", { has: this.page.locator(".window-title", { hasText: title }) });
-  title = (text: string) => this.page.locator(".window.shown .window-title").getByText(text, { exact: true });
+  /** The window with that title, in view or not. */
+  title = (text: string) => this.page.locator(`.pane[aria-label="${text}"]`);
   /** The page of Solder in the window of `kind` of the OVI called `name`. */
-  ovi = (name: string, kind: WindowKind): FrameLocator => this.window(name).frameLocator(`iframe[src*="ventana=${kind}"]`);
-  gettingStarted = () => this.window("Solder").frameLocator("iframe");
+  ovi = (name: string, kind: WindowKind): FrameLocator => this.page.frameLocator(`.pane[data-kind="${kind}"][aria-label^="${name}"] iframe`);
+  /** Solder's own toolbar, for the window in view. */
+  toolbar = () => this.page.frameLocator("#toolbar iframe");
+  tab = (name: string) => this.page.locator(".tab", { hasText: name });
+  closeTab = (name: string) => this.tab(name).locator(".tab-close").click();
+  gettingStarted = () => this.page.frameLocator("#start iframe");
   dialog = () => this.page.locator("dialog[open]");
   answer = (button: string) => this.dialog().getByRole("button", { name: button, exact: true }).click();
 
   async start(): Promise<void> {
     await this.page.goto(this.url);
-    await expect(this.gettingStarted().locator(".menu").first()).toBeVisible();
+    await expect(this.page.getByRole("button", { name: "New OVI" })).toBeVisible();
+    await expect(this.gettingStarted().locator(".menu").first()).toBeAttached();
   }
   async openExample(folder: string, name: string): Promise<void> {
-    await this.page.click("#show-workspace");
     await this.page.click(`[data-example="${folder}"]`);
     await this.loaded(name);
   }
   async upload(name: string, text: string): Promise<void> {
-    if (!(await this.window("Workspace").isVisible())) await this.page.click("#show-workspace");
     await this.page.locator('[data-upload="files"]').setInputFiles({ name, mimeType: "application/json", buffer: Buffer.from(text) });
     await expect(this.page.locator(`[data-path="/${name}"]`)).toBeVisible();
   }
   async openFile(filePath: string): Promise<void> {
-    await this.page.click("#show-workspace");
     await this.page.locator(`[data-path="${filePath}"] .link`).click();
     await this.loaded(filePath.split("/").pop()!);
   }
   /** Waits until both windows of the OVI have drawn themselves. */
   async loaded(name: string): Promise<void> {
-    for (const kind of ["front-panel", "block-diagram"] as const) await expect(this.ovi(name, kind).locator('[data-id$=".toolbar.run"]')).toBeVisible();
+    for (const kind of ["front-panel", "block-diagram"] as const) await expect(this.ovi(name, kind).locator("body.docked .capa-desplazada")).toBeAttached();
+    await expect(this.tab(name)).toHaveAttribute("data-active", "true");
   }
   async newOVI(name: string): Promise<void> {
     await this.gettingStarted().locator(".menu", { hasText: "File" }).click();
     await this.gettingStarted().locator('.item-menu[data-id$=".new-vi"]').click();
     await this.loaded(name);
   }
-  /** A row of the menu bar of a window, by the last part of its id. */
-  async menu(name: string, kind: WindowKind, menu: string, row: string): Promise<void> {
-    const window = this.ovi(name, kind);
-    await window.locator(".menu", { hasText: menu }).click();
-    await window.locator(`.item-menu[data-id$=".${row}"]`).click();
+  /** A row of the menu bar, which is that of the window in view, by the last part of its id. */
+  async menu(menu: string, row: string): Promise<void> {
+    await this.page.locator("[data-menu]", { hasText: menu }).click();
+    await this.page.locator(`.menu-popup [data-row$=".${row}"]`).click();
   }
   /** Drops the numeric control of the Controls palette on the panel. */
   async dropNumericControl(name: string, position: { x: number; y: number }): Promise<void> {

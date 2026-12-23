@@ -7,7 +7,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { browserModule, browserPage } from "../scripts/browser-modules.ts";
-import { reachableBounds, resizedBounds } from "../src/shell/page-window.ts";
+import { keysBetween } from "../src/host/touch-keyboard.ts";
+import { noTabs, showTab, withoutTab } from "../src/shell/tabs.ts";
 import { crc32, zipOf } from "../src/workspace/zip.ts";
 
 test("a module loses its types and names the TypeScript it imports as it is served", async () => {
@@ -41,15 +42,20 @@ test("the ZIP is one that other programs read, with folders and accents", () => 
   }
 });
 
-test("a window dragged by an edge keeps the opposite one where it is, down to its smallest size", () => {
-  const start = { x: 100, y: 100, width: 500, height: 400 };
-  assert.deepEqual(resizedBounds(start, "w", 50, 0), { x: 150, y: 100, width: 450, height: 400 });
-  assert.deepEqual(resizedBounds(start, "nw", 1000, 1000), { x: 280, y: 340, width: 320, height: 160 });
-  assert.deepEqual(resizedBounds(start, "se", 10, 20), { x: 100, y: 100, width: 510, height: 420 });
+test("a tab that closes gives its place to the next one, and each keeps the window it shows", () => {
+  let tabs = ["a", "b", "c"].reduce((open, id) => showTab(open, id), noTabs());
+  tabs = showTab(tabs, "b", "block-diagram");
+  assert.equal(withoutTab(tabs, "b").active, "c");
+  assert.equal(withoutTab(tabs, "a").active, "b");
+  tabs = withoutTab(showTab(tabs, "c"), "c");
+  assert.deepEqual(tabs, { open: [{ id: "a", shown: "front-panel" }, { id: "b", shown: "block-diagram" }], active: "b" });
+  assert.equal(withoutTab(withoutTab(tabs, "a"), "b").active, null);
 });
 
-test("a window can always be reached by its title bar", () => {
-  const area = { width: 1000, height: 600 };
-  assert.deepEqual(reachableBounds({ x: -900, y: -50, width: 500, height: 400 }, area), { x: -420, y: 0, width: 500, height: 400 });
-  assert.deepEqual(reachableBounds({ x: 2000, y: 2000, width: 500, height: 400 }, area), { x: 920, y: 570, width: 500, height: 400 });
+test("what a phone's keyboard does to a text becomes the keys that do it", () => {
+  assert.deepEqual(keysBetween("ab", "abc"), ["c"]);
+  assert.deepEqual(keysBetween("abc", "ab"), ["Backspace"]);
+  // A suggestion replaces the word being written.
+  assert.deepEqual(keysBetween("my tenp", "my temp "), ["Backspace", "Backspace", "m", "p", " "]);
+  assert.deepEqual(keysBetween("a", "a\n"), ["Enter"]);
 });

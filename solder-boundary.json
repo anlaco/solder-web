@@ -19,6 +19,13 @@
       "closeAllOrder",
       "closeDialogText"
     ],
+    "editor/electron/dock-sizes.mjs": [
+      "DIVIDERS",
+      "createSplitterDrag",
+      "horizontalLayout",
+      "resetDivider",
+      "sanitizeSizes"
+    ],
     "editor/electron/memory-first.mjs": [
       "changesWhatCallersSee",
       "memoryFirstReader"
@@ -47,7 +54,6 @@
       "saveQuestionReply"
     ],
     "editor/electron/saved-windows.mjs": [
-      "restoredBounds",
       "savedWindows",
       "windowRecord",
       "withWindows"
@@ -55,8 +61,10 @@
     "editor/electron/type-definition-publishing.mjs": [],
     "editor/electron/window-layout.mjs": [
       "newOVIBounds",
-      "otherWindowKind",
-      "tiledBounds"
+      "otherWindowKind"
+    ],
+    "editor/src/common/native-menu-model.mjs": [
+      "rowLabel"
     ],
     "editor/src/common/ovi-paths.mjs": [
       "OVI_EXTENSIONS",
@@ -85,6 +93,7 @@
     "package.json",
     "LICENSE",
     "build/icon.svg",
+    "editor/dock-toolbar.html",
     "editor/index.html",
     "editor/getting-started.html",
     "editor/run-error-dialog.html",
@@ -100,6 +109,9 @@
   ],
   "contracts": {
     "editor/electron/preload.cjs": "c7237e28911319d7ccfe10fc4ce6a0725b94a50d7360ae8b4e11ff9bc65ee81a",
+    "editor/src/common/docked-page.mjs": "153eec270c58cd6d70ac8e4cbc3616c83327bfb7e6a747615cd763a82a200ed5",
+    "editor/src/common/native-menu-model.mjs": "b916a186ff2180ec6e7552865a2105efe873e9ccd055c6915f1cd0c4e78f98d4",
+    "editor/src/dock/dock-toolbar.mjs": "aafad70c8c78179646a685636abd41324ff966f2cf6507933aa86d8f495d9a44",
     "editor/src/window/run-worker.mjs": "887f1f306f1797fa18573c8acfdcb49bc2d58aea46d77594f5597413466f65d9"
   }
 }

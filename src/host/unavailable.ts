@@ -14,5 +14,20 @@ export const UNAVAILABLE = Object.freeze({
 
 export type UnavailableFeature = keyof typeof UNAVAILABLE;
 
+/** The rows of Solder's menu bar that ask for one of them, by the last part of their ids. */
+const UNAVAILABLE_ROWS: Record<string, UnavailableFeature> = {
+  new: "newDialog",
+  "create-project": "projects",
+  "open-project": "projects",
+  "save-project": "projects",
+  "close-project": "projects",
+  "show-project": "projects",
+  options: "options",
+  "customize-control": "typeDefinitions",
+};
+
+/** What a row of the menu bar needs and the web version does not have, if anything. */
+export const unavailableRow = (id: string): UnavailableFeature | undefined => UNAVAILABLE_ROWS[id.slice(id.lastIndexOf(".") + 1)];
+
 /** An answer that never comes: whoever asked goes no further, as with a dialog left open, and nothing is changed. */
 export const noAnswer = <Value>() => new Promise<Value>(() => {});

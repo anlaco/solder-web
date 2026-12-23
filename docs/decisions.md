@@ -39,8 +39,9 @@ Decided while building it, not asked about:
 
 - Closing a subOVI with unsaved changes while a caller is open asks Save, Don't Save or Cancel; the desktop's Defer
   Decision is not here.
-- Rows of Solder's menus and palettes that the web does not have look available and say why when they are used. To grey
-  them, the inventory Solder serves would have to be changed here, which the isolation forbids.
+- (Changed by decision 4 for the menu bar.) Rows of Solder's menus and palettes that the web does not have look
+  available and say why when they are used. To grey them, the inventory Solder serves would have to be changed here,
+  which the isolation forbids.
 
 - Publishing is a button, not a push: the workflow `site.yml` tries every push in both browsers, and publishes `main` on
   GitHub Pages only when it is run by hand.
@@ -51,8 +52,35 @@ say which functions it lacks; `ovi-registry.mjs` says it is pure and imports `no
 
 **Published** on 2026-12-22 at <https://anlaco.com/solder-web/>, tried there in Chromium and Firefox: an example opened, run and saved.
 
-**Unverified:** Safari; a touch screen; how large a workspace a
+**Unverified:** Safari; how large a workspace a
 browser takes; debugging (breakpoints, single stepping); the speed against the desktop.
+
+## 4. The docked view, and phones (2026-12-23)
+
+Asked for by the developer: floating windows inside a page were hard to look at and to handle. The page is now Solder's
+**docked view**, and the floating windows are gone. This replaces "It looks like the desktop" of decision 3.
+
+- **Wide:** one menu bar, Solder's own toolbar page (`editor/dock-toolbar.html`), the files at the left where the desktop
+  has the Project Explorer, and a tab for each OVI with its Front Panel, its Block Diagram or both. The pages are told
+  they are docked and answer as on the desktop; the splitters follow Solder's `dock-sizes.mjs`. As there, the docked view
+  brings Solder's experimental Context Regions.
+- **A phone:** the files are home; an OVI takes the whole screen, one window at a time or one over the other; the menus
+  are behind one button; and a bar at the foot has Panel, Diagram, Run, Add, Undo, Delete and Fit. Solder's toolbar is
+  not shown, so **the connector pane needs a wider screen**. An OVI opens zoomed out to fit.
+- **Touch:** Solder's pages know only the mouse and keys, so fingers are made into them in each frame: tap, double tap,
+  hold for a right click, drag, one finger to scroll the empty canvas, two to zoom, and the phone's keyboard while
+  something is typed. Selecting with a rectangle has no gesture.
+- **Menus are drawn here**, from what the pages send, so what the web lacks is greyed with its reason. Palettes and
+  right-click menus are still Solder's, and say it when they are used.
+- **Files:** the windows' places in an `.ovi` are kept as the desktop left them; a new OVI gets those of a 1600 by 900
+  screen, not of the browser's window.
+
+**Needs of Solder, not posted yet**, besides those of decision 3: `dock-layout.mjs` says it is pure but imports
+`node:fs` through the preferences file, so its rules for tabs are written again in `src/shell/tabs.ts`; the canvas takes
+no touch or pen, and scrolls across only by its scrollbar (a touch screen on the desktop has the same trouble).
+
+**Unverified:** a real phone (the tests use Chromium with a phone's screen and touch events); Safari and the keyboard of
+iOS; keyboards that suggest words; a pen.
 
 ## The trial behind it (2026-12-22)
 
