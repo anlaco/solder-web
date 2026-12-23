@@ -132,7 +132,7 @@ export function createFilesPanel(content: HTMLElement, { catalog, workspace, dra
     if (app.isInstalled()) return false;
     return section("Install it as an app", false,
       install && element("div", { className: "actions" }, button("Install", install, { className: "primary" })),
-      element("p", {}, "It opens in a window of its own, also with no connection."),
+      element("p", {}, "It opens in a window of its own, also with no connection, and follows the versions of this page by itself."),
       !install && element("p", {}, "In Chrome or Edge, look for Install in the address bar or the menu. On an iPhone or iPad, in Safari, choose Share and then Add to Home Screen."),
       element("p", {}, "On an iPhone or iPad the app may not have the files you made in Safari: download them first and upload them in the app."));
   }

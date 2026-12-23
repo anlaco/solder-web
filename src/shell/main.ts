@@ -60,7 +60,7 @@ async function start(): Promise<void> {
   const host = createEditorHost({ workspace, drafts, runs: createBrowserRunService(), events, dock, gettingStarted, onFilesChanged: () => void files.refresh() });
   createMenuBar(part("menus"), { dock, explain: host.explain });
   const left = await drafts.list();
-  const app = createAppInstall({ notice: part("update"), hasUnsavedWork: () => host.list().some(isDirty), onChanged: () => void files.refresh() });
+  const app = createAppInstall({ notice: part("update"), hasOpenOVIs: () => host.list().length > 0, hasUnsavedWork: () => host.list().some(isDirty), onChanged: () => void files.refresh() });
   const files = createFilesPanel(part("files"), { catalog, workspace, drafts, host, left, app });
   // The frames look for it as soon as they load, and the first two are in the page already.
   hostReady.resolve(createSolderWebHost(host, events, toolbar, layout.isNarrow));

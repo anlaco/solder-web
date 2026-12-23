@@ -70,5 +70,5 @@ worker.addEventListener("fetch", (event) => {
   const file = fileOf(event.request);
   if (file !== null) event.respondWith(answer(event.request, file));
 });
-// The new version waits until no page uses the old one, unless the person asks for it (src/shell/app-install.ts).
+// The new version waits until no page uses the old one, or until the page says that it may come (src/shell/app-install.ts).
 worker.addEventListener("message", ({ data }) => data === "use-this-version" && void worker.skipWaiting());
