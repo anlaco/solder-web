@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Solder Web",
+  "short_name": "Solder",
+  "description": "Solder, a free visual programming language inspired by LabVIEW.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f8",
+  "theme_color": "#ffffff",
+  "categories": ["developer", "education", "productivity"],
+  "icons": [
+    { "src": "solder/build/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "solder/build/icon.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

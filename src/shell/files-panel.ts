@@ -6,6 +6,7 @@ import type { Draft, Drafts } from "../session/drafts.ts";
 import { siteUrl, type Catalog, type Example } from "../site.ts";
 import { downloadAll, downloadFile, readUpload, UPLOADED_EXTENSIONS } from "../workspace/transfer.ts";
 import type { Workspace, WorkspaceFile } from "../workspace/workspace.ts";
+import type { AppInstall } from "./app-install.ts";
 import { showMessage } from "./dialogs.ts";
 import { element, icon, ICONS } from "./elements.ts";
 
@@ -19,6 +20,7 @@ interface Parts {
   host: EditorHost;
   /** The drafts a session that ended left. */
   left: Draft[];
+  app: AppInstall;
 }
 
 const titleOf = (example: Example) => example.main.split("/").pop()!.replace(/\.[^.]+$/, "");
@@ -29,7 +31,7 @@ const link = (label: string, href: string) => element("a", { href, target: "_bla
 const button = (label: string, action: () => unknown, properties = {}) =>
   element("button", { type: "button", onclick: () => void Promise.resolve().then(action).catch((error: Error) => showMessage({ message: "It could not be done.", detail: error.message })), ...properties }, label);
 
-export function createFilesPanel(content: HTMLElement, { catalog, workspace, drafts, host, left }: Parts) {
+export function createFilesPanel(content: HTMLElement, { catalog, workspace, drafts, host, left, app }: Parts) {
   let unsaved = left;
   /** The sections a person folded or unfolded, by their titles. */
   const folded = new Map<string, boolean>();
@@ -86,7 +88,7 @@ export function createFilesPanel(content: HTMLElement, { catalog, workspace, dra
     unsaved.length > 0 && element("section", { className: "recovery" }, element("h2", {}, "Unsaved work from last time"), element("ul", {}, ...unsaved.map(draftRow)));
 
   /** A part of the panel under its title, which folds it. */
-  function section(title: string, isOpen: boolean, ...children: (Node | false)[]): HTMLElement {
+  function section(title: string, isOpen: boolean, ...children: (Node | false | null)[]): HTMLElement {
     const details = element("details", { open: folded.get(title) ?? isOpen }, element("summary", {}, title), ...children);
     details.ontoggle = () => folded.set(title, details.open);
     return details;
@@ -124,6 +126,17 @@ export function createFilesPanel(content: HTMLElement, { catalog, workspace, dra
       element("p", {}, "Projects, making type definitions, editing polymorphic OVIs, global variables, files, instruments (VISA), DAQ, libraries (.dll, .so) and building applications. Solder on the desktop has them, and opens the same .ovi files."),
       element("p", {}, "The browser keeps Ctrl+N, Ctrl+T and Ctrl+W for itself: use the menus, the split button and the tabs instead."));
 
+  /** How to have it as an app; its button is there only where the browser lets a page ask. */
+  function installing(): HTMLElement | false {
+    const install = app.install();
+    if (app.isInstalled()) return false;
+    return section("Install it as an app", false,
+      install && element("div", { className: "actions" }, button("Install", install, { className: "primary" })),
+      element("p", {}, "It opens in a window of its own, also with no connection."),
+      !install && element("p", {}, "In Chrome or Edge, look for Install in the address bar or the menu. On an iPhone or iPad, in Safari, choose Share and then Add to Home Screen."),
+      element("p", {}, "On an iPhone or iPad the app may not have the files you made in Safari: download them first and upload them in the app."));
+  }
+
   /** What a finger does, for whoever has one. */
   const gestures = () =>
     section("Using it by touch", false,
@@ -140,7 +153,7 @@ export function createFilesPanel(content: HTMLElement, { catalog, workspace, dra
   async function refresh(): Promise<void> {
     const files = await workspace.list();
     const scrolled = content.scrollTop;
-    content.replaceChildren(...[start(), recovery(), filesSection(files), examplesSection(), gestures(), limits(), about()].filter((part) => part !== false));
+    content.replaceChildren(...[start(), recovery(), filesSection(files), examplesSection(), installing(), gestures(), limits(), about()].filter((part) => part !== false));
     content.scrollTop = scrolled;
   }
 

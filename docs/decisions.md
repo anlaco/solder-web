@@ -82,6 +82,22 @@ no touch or pen, and scrolls across only by its scrollbar (a touch screen on the
 **Unverified:** a real phone (the tests use Chromium with a phone's screen and touch events); Safari and the keyboard of
 iOS; keyboards that suggest words; a pen.
 
+## 5. An app that is installed from the browser (2026-12-23)
+
+Asked for by the developer: a PWA, the same site with a manifest and a service worker, and no store.
+
+- **The whole site is kept**, some 8 MB, from the first visit. The build writes the hash of every file into
+  `service-worker.js`, and a version is installed whole or not at all: GitHub Pages may serve files of two versions while
+  it publishes.
+- **A new version is announced and waits:** it comes when the person says so, never over unsaved changes, or when the
+  app is opened again after closing it.
+- **Files stay where they were**, in the browser's storage. Opening an `.ovi` of the disk with the app is not offered:
+  it would open a copy, and Save would not write the file that was opened.
+- **Icons:** Solder's, and three drawn from its `icon.svg` for the shapes phones ask for, whose hash is a contract.
+- **Not done:** threads. A service worker can add the COOP and COEP headers GitHub Pages lacks; to be tried apart.
+
+**Unverified:** installing it on a real phone; Safari, where the app is thought to keep files apart from the browser's.
+
 ## The trial behind it (2026-12-22)
 
 A throwaway page of about 40 lines, not kept, ran Solder's own editor in a plain browser, with a stand-in for

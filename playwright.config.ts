@@ -14,6 +14,8 @@ export default defineConfig({
   timeout: 40_000,
   expect: { timeout: 10_000 },
   reporter: "list",
+  // Only its own tests keep the site offline: every other one would download it whole.
+  use: { serviceWorkers: "block" },
   projects: [
     { name: "chromium", testIgnore: PHONE, use: { ...devices["Desktop Chrome"], viewport } },
     { name: "firefox", testIgnore: PHONE, use: { ...devices["Desktop Firefox"], viewport } },

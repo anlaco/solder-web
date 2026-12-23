@@ -1,0 +1,64 @@
+// Solder Web as an app: kept in the device to open with no connection, installed when the person asks, and changed for
+// a new version only when they say so.
+
+import { siteUrl } from "../site.ts";
+import { showMessage } from "./dialogs.ts";
+import { element } from "./elements.ts";
+
+/** Chrome's and Edge's own question, which a page may keep for its button; other browsers have only their menus. */
+interface InstallQuestion extends Event {
+  prompt(): Promise<unknown>;
+}
+
+interface AppInstallOptions {
+  /** Where a new version is announced. */
+  notice: HTMLElement;
+  hasUnsavedWork: () => boolean;
+  /** Whether it can be installed changed. */
+  onChanged: () => void;
+}
+
+export function createAppInstall({ notice, hasUnsavedWork, onChanged }: AppInstallOptions) {
+  let question: InstallQuestion | null = null;
+  const keep = (next: InstallQuestion | null) => {
+    question = next;
+    onChanged();
+  };
+  addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    keep(event as InstallQuestion);
+  });
+  addEventListener("appinstalled", () => keep(null));
+
+  /** The page loads again with the new version: what is not saved would come back only as a draft. */
+  async function update(waiting: ServiceWorker): Promise<void> {
+    if (hasUnsavedWork()) return void showMessage({ title: "Update", message: "There are OVIs with unsaved changes.", detail: "Save or close them first: Solder Web loads again to update." });
+    navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
+    waiting.postMessage("use-this-version");
+  }
+
+  function announce(waiting: ServiceWorker): void {
+    notice.replaceChildren(element("span", {}, "There is a new version of Solder Web."),
+      element("button", { type: "button", className: "primary", onclick: () => update(waiting) }, "Update"),
+      element("button", { type: "button", onclick: () => (notice.hidden = true) }, "Later"));
+    notice.hidden = false;
+  }
+
+  async function keepOffline(): Promise<void> {
+    const registration = await navigator.serviceWorker.register(siteUrl("service-worker.js"));
+    // With no version in use, the one that arrives is the first: there is nothing to announce.
+    const announceIfNew = () => registration.waiting && navigator.serviceWorker.controller && announce(registration.waiting);
+    announceIfNew();
+    registration.addEventListener("updatefound", () => registration.installing?.addEventListener("statechange", announceIfNew));
+  }
+
+  return {
+    /** Asks the browser to install it, or null where only the browser's menu can. */
+    install: () => (question ? () => question?.prompt().finally(() => keep(null)) : null),
+    isInstalled: () => matchMedia("(display-mode: standalone)").matches,
+    /** Without it everything works, but for opening with no connection. */
+    start: () => void ("serviceWorker" in navigator && keepOffline().catch((error) => console.warn("Solder Web will not open without a connection:", error))),
+  };
+}
+
+export type AppInstall = ReturnType<typeof createAppInstall>;

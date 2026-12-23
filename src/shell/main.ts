@@ -9,6 +9,7 @@ import { createDrafts } from "../session/drafts.ts";
 import { loadCatalog } from "../site.ts";
 import { openDatabase } from "../workspace/database.ts";
 import { createWorkspace } from "../workspace/workspace.ts";
+import { createAppInstall } from "./app-install.ts";
 import { createDock } from "./dock.ts";
 import { element } from "./elements.ts";
 import { createFilesPanel } from "./files-panel.ts";
@@ -59,7 +60,8 @@ async function start(): Promise<void> {
   const host = createEditorHost({ workspace, drafts, runs: createBrowserRunService(), events, dock, gettingStarted, onFilesChanged: () => void files.refresh() });
   createMenuBar(part("menus"), { dock, explain: host.explain });
   const left = await drafts.list();
-  const files = createFilesPanel(part("files"), { catalog, workspace, drafts, host, left });
+  const app = createAppInstall({ notice: part("update"), hasUnsavedWork: () => host.list().some(isDirty), onChanged: () => void files.refresh() });
+  const files = createFilesPanel(part("files"), { catalog, workspace, drafts, host, left, app });
   // The frames look for it as soon as they load, and the first two are in the page already.
   hostReady.resolve(createSolderWebHost(host, events, toolbar, layout.isNarrow));
   part("show-start").onclick = gettingStarted.show;
@@ -77,6 +79,7 @@ async function start(): Promise<void> {
   notice.hidden = true;
   dock.redraw();
   if (left.length) layout.showFiles();
+  app.start();
 }
 
 start().catch((error: Error) => showNotice("Solder Web could not start", `${error.message} It needs a recent Chrome, Edge or Firefox, with storage allowed for this site.`));
