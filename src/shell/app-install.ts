@@ -1,5 +1,5 @@
-// Solder Web as an app: kept in the device to open with no connection, installed when the person asks, and changed for
-// a new version only when they say so.
+// Solder Web as an app: kept in the device to open with no connection, installed when the person asks, and kept at the
+// version of the web: it changes by itself with no OVI open, and asks first when there is one.
 
 import { siteUrl } from "../site.ts";
 import { showMessage } from "./dialogs.ts";
@@ -10,15 +10,19 @@ interface InstallQuestion extends Event {
   prompt(): Promise<unknown>;
 }
 
+/** An app may stay open for days: how often it looks for a new version meanwhile. */
+const CHECK_EVERY_MS = 60 * 60 * 1000;
+
 interface AppInstallOptions {
   /** Where a new version is announced. */
   notice: HTMLElement;
+  hasOpenOVIs: () => boolean;
   hasUnsavedWork: () => boolean;
   /** Whether it can be installed changed. */
   onChanged: () => void;
 }
 
-export function createAppInstall({ notice, hasUnsavedWork, onChanged }: AppInstallOptions) {
+export function createAppInstall({ notice, hasOpenOVIs, hasUnsavedWork, onChanged }: AppInstallOptions) {
   let question: InstallQuestion | null = null;
   const keep = (next: InstallQuestion | null) => {
     question = next;
@@ -47,9 +51,23 @@ export function createAppInstall({ notice, hasUnsavedWork, onChanged }: AppInsta
   async function keepOffline(): Promise<void> {
     const registration = await navigator.serviceWorker.register(siteUrl("service-worker.js"));
     // With no version in use, the one that arrives is the first: there is nothing to announce.
-    const announceIfNew = () => registration.waiting && navigator.serviceWorker.controller && announce(registration.waiting);
-    announceIfNew();
-    registration.addEventListener("updatefound", () => registration.installing?.addEventListener("statechange", announceIfNew));
+    const settle = () => {
+      const { waiting } = registration;
+      if (!waiting || !navigator.serviceWorker.controller) return;
+      // Loading again closes what is open, and a dialog may be in the middle of something.
+      if (hasOpenOVIs() || document.querySelector("dialog[open]")) announce(waiting);
+      else void update(waiting);
+    };
+    const check = async () => {
+      // With no connection there is nothing to find, and the next check comes when it is back.
+      await registration.update().catch(() => {});
+      settle();
+    };
+    settle();
+    registration.addEventListener("updatefound", () => registration.installing?.addEventListener("statechange", settle));
+    document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && void check());
+    addEventListener("online", check);
+    setInterval(check, CHECK_EVERY_MS);
   }
 
   return {

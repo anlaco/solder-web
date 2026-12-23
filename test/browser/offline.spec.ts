@@ -1,4 +1,4 @@
-// The site as an app: it can be installed, opens with no connection, and changes version only when it is told to.
+// The site as an app: it can be installed, opens with no connection, and keeps to the version of the web.
 
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -45,7 +45,8 @@ const test = base.extend<{ own: OwnSite }>({
 
 const isKept = (page: Page) => page.evaluate(async () => (await navigator.serviceWorker.ready).active?.state === "activated" || new Promise((resolve) => setTimeout(() => resolve(false), 100)));
 const description = (page: Page) => page.locator('meta[name="description"]').getAttribute("content");
-const lookForUpdate = (page: Page) => page.evaluate(async () => void (await (await navigator.serviceWorker.ready).update()));
+/** The person comes back to the app, which has been open all along. */
+const comeBack = (page: Page) => page.evaluate(() => void document.dispatchEvent(new Event("visibilitychange")));
 
 test("with no connection it opens, and an example is opened, run and saved", async ({ own: { site, disconnect }, page }) => {
   await site.start();
@@ -58,27 +59,46 @@ test("with no connection it opens, and an example is opened, run and saved", asy
   expect(await site.storedText(`/Examples/temperature-monitor/${MONITOR}`)).not.toBeNull();
 });
 
-test("a new version waits to be asked for, and never takes unsaved work with it", async ({ own: { site, publish }, page }) => {
+/** The site open with its version one kept and in use. */
+async function openKept(site: Site, page: Page): Promise<void> {
   await site.start();
   await expect.poll(() => isKept(page), { timeout: 30_000 }).toBe(true);
-  await publish("version two");
   await page.reload();
-  expect(await description(page)).not.toContain("version two");
-  await lookForUpdate(page);
-  await expect(page.locator("#update")).toBeVisible({ timeout: 20_000 });
+  await site.gettingStarted().locator(".menu").first().waitFor();
+}
+const isVersionTwo = (page: Page) => expect.poll(() => description(page).catch(() => null), { timeout: 20_000 }).toContain("version two");
+
+for (const [moment, act] of Object.entries({ "when it is opened": (page: Page) => page.reload(), "when the person comes back to it": comeBack })) {
+  test(`with no OVI open the app takes the web's new version by itself ${moment}`, async ({ own: { site, publish }, page }) => {
+    await openKept(site, page);
+    await publish("version two");
+    await act(page);
+    await isVersionTwo(page);
+    await expect(page.locator("#update")).toBeHidden();
+    // Of the version before nothing is left.
+    await expect.poll(() => page.evaluate(async () => (await caches.keys()).length)).toBe(1);
+  });
+}
+
+test("with an OVI open the new version waits, and never takes unsaved work with it", async ({ own: { site, publish }, page }) => {
+  await openKept(site, page);
   await site.newOVI("Untitled 1");
   await site.dropNumericControl("Untitled 1", { x: 300, y: 300 });
   await expect(site.tab("Untitled 1")).toContainText("*");
+  await publish("version two");
+  await comeBack(page);
+  await expect(page.locator("#update")).toBeVisible({ timeout: 20_000 });
+  expect(await description(page)).not.toContain("version two");
   await page.locator("#update").getByRole("button", { name: "Update" }).click();
   await expect(site.dialog()).toContainText("unsaved changes");
   await site.answer("OK");
-  await site.closeTab("Untitled 1");
-  await site.answer("Don't Save");
+  await expect(site.tab("Untitled 1")).toContainText("*");
+  await site.menu("File", "save");
+  await site.saveAs("/Kept.ovi");
+  await expect(site.tab("Kept.ovi")).not.toContainText("*");
   await page.locator("#update").getByRole("button", { name: "Update" }).click();
-  await expect.poll(() => description(page).catch(() => null)).toContain("version two");
-  await expect(page.locator("#update")).toBeHidden();
-  // Of the version before nothing is left.
-  await expect.poll(() => page.evaluate(async () => (await caches.keys()).length)).toBe(1);
+  await isVersionTwo(page);
+  expect(await site.storedText("/Kept.ovi")).not.toBeNull();
 });
 
 test("a version with a file of another one is not installed", async ({ own: { site, publish }, page }) => {

@@ -89,8 +89,9 @@ Asked for by the developer: a PWA, the same site with a manifest and a service w
 - **The whole site is kept**, some 8 MB, from the first visit. The build writes the hash of every file into
   `service-worker.js`, and a version is installed whole or not at all: GitHub Pages may serve files of two versions while
   it publishes.
-- **A new version is announced and waits:** it comes when the person says so, never over unsaved changes, or when the
-  app is opened again after closing it.
+- **The app is kept at the version of the web.** It looks for a new one when it opens, when the person comes back to it,
+  when the connection returns and every hour. With no OVI open it changes by itself; with one open it says so and waits
+  for a button, or for the next time, and never takes unsaved changes. With no connection it stays at the version it has.
 - **Files stay where they were**, in the browser's storage. Opening an `.ovi` of the disk with the app is not offered:
   it would open a copy, and Save would not write the file that was opened.
 - **Icons:** Solder's, and three drawn from its `icon.svg` for the shapes phones ask for, whose hash is a contract.
