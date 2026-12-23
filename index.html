@@ -7,6 +7,9 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:" />
     <title>Solder Web</title>
     <link rel="icon" href="solder/build/icon.svg" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-180.png" />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="stylesheet" href="src/shell/shell.css" />
   </head>
   <body>
@@ -24,6 +27,7 @@
       <div id="start"></div>
     </main>
     <nav id="touch-bar" aria-label="Commands"></nav>
+    <div id="update" role="status" hidden></div>
     <div id="notice"><p>Loading Solder Web. If it stays here, your browser has scripts turned off or is too old.</p></div>
     <script type="module" src="src/shell/main.ts"></script>
   </body>

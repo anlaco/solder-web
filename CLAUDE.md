@@ -90,6 +90,8 @@ Its own change, mixed with nothing else, when the developer asks:
   frame (`editor.html`) and brings Solder's page in, with fingers made into its mouse and keys (`touch.ts`,
   `touch-keyboard.ts`, `canvas-view.ts`); `unavailable.ts` says what the web does not have.
 - `src/run/`: the run service and its engine. `src/session/`: open OVIs and drafts. `src/workspace/`: files, uploads, ZIP.
+- `src/offline/`: the service worker, which keeps the whole site in the browser; `src/shell/app-install.ts` installs and
+  updates it. `icons/` is drawn from Solder's icon by `scripts/icons.ts`.
 - `scripts/`: the build into `dist/` and the local server that imitates GitHub Pages.
 
 ## Commands

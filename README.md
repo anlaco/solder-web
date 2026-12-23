@@ -3,7 +3,8 @@
 [Solder](https://github.com/anlaco/solder), a free visual programming language inspired by LabVIEW, in a web page: open
 a URL, draw a program and run it, with nothing to install.
 
-**Use it: <https://anlaco.com/solder-web/>**, in a recent Chrome, Edge or Firefox.
+**Use it: <https://anlaco.com/solder-web/>**, in a recent Chrome, Edge or Firefox. It can be
+installed as an app, and then opens with no connection.
 
 **Status:** 0.1.0-beta. It works like Solder's docked view on the desktop: a tab for each OVI, with its Front Panel and
 Block Diagram, one at a time or side by side. Open the examples, make, edit, save and run OVIs, with their subOVIs. It

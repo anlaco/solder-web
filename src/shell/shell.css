@@ -83,6 +83,9 @@ body:not(.files-shown) #files-splitter, #panes:not(.split) #panes-splitter, .hom
 #start iframe { position: absolute; top: 50%; left: 50%; border: 1px solid var(--line); box-shadow: 0 3px 14px rgb(31 41 51 / 0.12); }
 #notice { position: fixed; inset: 0; z-index: 5; padding: 20vh 20px 0; background: var(--ground); text-align: center; }
 
+#update { position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: calc(100vw - 24px); padding: 10px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--surface); box-shadow: 0 8px 24px rgb(31 41 51 / 0.2); }
+.touch:not(.home) #update { bottom: calc(66px + env(safe-area-inset-bottom)); }
+
 .menu-layer { position: fixed; inset: 0; z-index: 4; }
 .menu-popup { position: fixed; display: flex; flex-direction: column; min-width: 230px; max-width: calc(100vw - 8px); max-height: calc(var(--page-height, 100dvh) - 50px); padding: 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); box-shadow: 0 8px 24px rgb(31 41 51 / 0.2); overflow: auto; }
 .menu-popup hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--line); }

@@ -92,6 +92,7 @@
   "files": [
     "package.json",
     "LICENSE",
+    "build/icon.png",
     "build/icon.svg",
     "editor/dock-toolbar.html",
     "editor/index.html",
@@ -108,6 +109,7 @@
     "ovi.lib"
   ],
   "contracts": {
+    "build/icon.svg": "77130cea1673754d2ed6bd9518afc9e2f8e44ba1e06960604d86d659d69bceef",
     "editor/electron/preload.cjs": "c7237e28911319d7ccfe10fc4ce6a0725b94a50d7360ae8b4e11ff9bc65ee81a",
     "editor/src/common/docked-page.mjs": "153eec270c58cd6d70ac8e4cbc3616c83327bfb7e6a747615cd763a82a200ed5",
     "editor/src/common/native-menu-model.mjs": "b916a186ff2180ec6e7552865a2105efe873e9ccd055c6915f1cd0c4e78f98d4",
